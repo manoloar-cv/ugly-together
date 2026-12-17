@@ -26,6 +26,7 @@ export default function App() {
     votingOpen: false,
     resultsRevealed: false,
     resultsPublic: false,
+    voteEpoch: 1,
   });
   const [loadingSettings, setLoadingSettings] = useState(true);
 

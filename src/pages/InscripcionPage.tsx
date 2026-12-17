@@ -107,21 +107,21 @@ export function InscripcionPage({
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="min-h-[44px] px-3 -ml-3 rounded-xl text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer hover:bg-[#0F4A31]/5"
+            className="min-h-[44px] px-3 -ml-3 rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer hover:bg-[#0F4A31]/5"
           >
             ← Portada
           </button>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <span className="font-subtitle text-[14px] tracking-[0.08em] uppercase text-[#C62828]">
-            Navidad · Inscripción
+        <div className="flex flex-col gap-1.5">
+          <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#C62828]">
+            Inscripción
           </span>
           <h1 className="font-display text-[36px] leading-[1.03] text-[#0F4A31] m-0">
-            JERSEY FEO Y COMPLEMENTO FEO
+            UGLY SWEATER DAY
           </h1>
-          <p className="text-[15px] leading-[1.45] text-[#5B6159] m-0">
-            Apúntate una vez y participas en las dos categorías.
+          <p className="text-[14px] leading-[1.45] text-[#5B6159] m-0">
+            Una inscripción vale para las dos categorías.
           </p>
         </div>
 
@@ -130,17 +130,17 @@ export function InscripcionPage({
             Comprobando estado de la inscripción…
           </div>
         ) : !settings.registrationOpen && step === 'form' ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[18px] p-6 flex flex-col gap-4">
+          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 flex flex-col gap-4">
             <h2 className="font-display text-2xl text-[#0F4A31] m-0">Inscripción cerrada</h2>
             <p className="text-[15px] leading-[1.45] text-[#5B6159] m-0">
-              Ahora mismo no está abierto el registro de participantes. Si ya tienes número, ve a votar cuando empiece la votación.
+              El registro no está abierto ahora mismo.
             </p>
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-12 rounded-[14px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-base cursor-pointer"
+              className="h-12 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-base cursor-pointer"
             >
-              Volver a la portada
+              Volver a portada
             </button>
           </div>
         ) : step === 'form' ? (
@@ -189,7 +189,7 @@ export function InscripcionPage({
                         setSubmitError('');
                       }}
                       aria-pressed={selected}
-                      className={`min-h-[52px] rounded-[12px] border-2 border-[#0F4A31] font-semibold text-[15px] cursor-pointer py-[6px] px-2 transition-colors ${
+                      className={`min-h-[52px] rounded-none border-2 border-[#0F4A31] font-semibold text-[15px] cursor-pointer py-[6px] px-2 transition-colors ${
                         selected
                           ? 'bg-[#0F4A31] text-white'
                           : 'bg-[#FFFDF8] text-[#0F4A31]'
@@ -205,7 +205,7 @@ export function InscripcionPage({
             {submitError && (
               <div
                 role="alert"
-                className="bg-[#FFFDF8] border-2 border-[#C62828] rounded-[12px] px-4 py-3 text-[14px] font-semibold text-[#C62828]"
+                className="bg-[#FFFDF8] border-2 border-[#C62828] rounded-none px-4 py-3 text-[14px] font-semibold text-[#C62828]"
               >
                 {submitError}
               </div>
@@ -214,19 +214,19 @@ export function InscripcionPage({
             <button
               type="submit"
               disabled={!valid}
-              className={`h-[56px] border-0 rounded-[14px] text-white font-bold text-[17px] transition-colors ${
+              className={`h-[56px] border-0 rounded-none text-white font-bold text-[17px] transition-colors ${
                 valid
                   ? 'bg-[#C62828] cursor-pointer hover:brightness-95'
                   : 'bg-[#9AA39A] cursor-not-allowed'
               }`}
             >
-              {submitting ? 'Asignando número…' : 'Inscribirme y ver mi número'}
+              {submitting ? 'Asignando número…' : 'Inscribirme'}
             </button>
           </form>
         ) : (
           <div className="flex flex-col items-center gap-[22px] text-center pt-1">
             <p className="m-0 text-[17px] font-semibold">
-              ¡Hecho, {firstName}! Tu número es
+              ¡Listo, {firstName}! Tu número:
             </p>
             <div
               className="w-[210px] h-[210px] bg-[#E9B43A] shadow-[0_12px_24px_rgba(0,0,0,0.18)] -rotate-3 flex flex-col items-center justify-center gap-0.5 select-none"
@@ -238,15 +238,15 @@ export function InscripcionPage({
                 {assigned?.department}
               </span>
             </div>
-            <p className="m-0 text-[15px] leading-[1.45] text-[#5B6159] max-w-[310px]">
-              Escríbelo bien grande en un post-it y pégatelo en el pecho. Es el número que usará la gente para votarte.
+            <p className="m-0 text-[14px] leading-[1.45] text-[#5B6159] max-w-[300px]">
+              Anótalo en tu post-it para que puedan votarte.
             </p>
             <button
               type="button"
               onClick={resetForm}
-              className="h-[52px] w-full border-2 border-[#0F4A31] rounded-[14px] bg-transparent text-[#0F4A31] font-semibold text-[16px] cursor-pointer"
+              className="h-[52px] w-full border-2 border-[#0F4A31] rounded-none bg-transparent text-[#0F4A31] font-semibold text-[16px] cursor-pointer"
             >
-              Inscribir a otra persona
+              Nueva inscripción
             </button>
           </div>
         )}

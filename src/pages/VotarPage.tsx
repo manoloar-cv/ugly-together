@@ -21,6 +21,11 @@ interface VotedSummaryItem {
   pick: string;
 }
 
+interface StoredVoteState {
+  epoch: number;
+  items: VotedSummaryItem[];
+}
+
 function getOrCreateDeviceId(): string {
   try {
     let existing = localStorage.getItem(DEVICE_ID_KEY);
@@ -34,13 +39,22 @@ function getOrCreateDeviceId(): string {
   }
 }
 
-function readStoredSummary(): VotedSummaryItem[] | null {
+function readStoredSummary(): StoredVoteState | null {
   try {
     const raw = localStorage.getItem(VOTED_SUMMARY_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length === 2) {
-      return parsed;
+      return { epoch: 1, items: parsed };
+    }
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.epoch === 'number' &&
+      Array.isArray(parsed.items) &&
+      parsed.items.length === 2
+    ) {
+      return parsed as StoredVoteState;
     }
     return null;
   } catch {
@@ -86,7 +100,7 @@ export function VotarPage({
   navigate,
 }: VotarPageProps) {
   const [deviceId] = useState<string>(() => getOrCreateDeviceId());
-  const [storedSummary, setStoredSummary] = useState<VotedSummaryItem[] | null>(() =>
+  const [storedSummary, setStoredSummary] = useState<StoredVoteState | null>(() =>
     readStoredSummary(),
   );
   const [cats, setCats] = useState<Record<CategoryKey, CategoryState>>({
@@ -95,6 +109,23 @@ export function VotarPage({
   });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+
+  useEffect(() => {
+    if (loadingSettings) return;
+    if (storedSummary && storedSummary.epoch !== settings.voteEpoch) {
+      try {
+        localStorage.removeItem(VOTED_SUMMARY_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      setStoredSummary(null);
+      setCats({
+        jersey: initialCatState(),
+        comp: initialCatState(),
+      });
+      setSubmitError('');
+    }
+  }, [loadingSettings, settings.voteEpoch, storedSummary]);
 
   // Debounced non-biased search per category
   useEffect(() => {
@@ -264,33 +295,46 @@ export function VotarPage({
     setSubmitError('');
     setSubmitting(true);
 
+    const epoch = settings.voteEpoch || 1;
+    const effectiveDeviceId = epoch > 1 ? `${deviceId}-e${epoch}` : deviceId;
+
     try {
-      await submitPairedVote(deviceId, jerseyChoice.targetNumber, compChoice.targetNumber);
-      const summary: VotedSummaryItem[] = [
-        { cat: 'Mejor ugly sweater', pick: jerseyChoice.label },
-        { cat: 'Mejor complemento', pick: compChoice.label },
-      ];
+      await submitPairedVote(
+        effectiveDeviceId,
+        jerseyChoice.targetNumber,
+        compChoice.targetNumber,
+      );
+      const nextState: StoredVoteState = {
+        epoch,
+        items: [
+          { cat: 'Mejor ugly sweater', pick: jerseyChoice.label },
+          { cat: 'Mejor complemento', pick: compChoice.label },
+        ],
+      };
       try {
-        localStorage.setItem(VOTED_SUMMARY_KEY, JSON.stringify(summary));
+        localStorage.setItem(VOTED_SUMMARY_KEY, JSON.stringify(nextState));
       } catch {
         // Ignore storage error
       }
-      setStoredSummary(summary);
+      setStoredSummary(nextState);
     } catch (err) {
       if (err instanceof Error && err.message === 'VOTE_REJECTED_OR_ALREADY_VOTED') {
         if (!settings.votingOpen) {
           setSubmitError('La votación está cerrada en este momento.');
         } else {
-          const fallbackSummary: VotedSummaryItem[] = [
-            { cat: 'Mejor ugly sweater', pick: jerseyChoice.label },
-            { cat: 'Mejor complemento', pick: compChoice.label },
-          ];
+          const fallbackState: StoredVoteState = {
+            epoch,
+            items: [
+              { cat: 'Mejor ugly sweater', pick: jerseyChoice.label },
+              { cat: 'Mejor complemento', pick: compChoice.label },
+            ],
+          };
           try {
-            localStorage.setItem(VOTED_SUMMARY_KEY, JSON.stringify(fallbackSummary));
+            localStorage.setItem(VOTED_SUMMARY_KEY, JSON.stringify(fallbackState));
           } catch {
             // Ignore
           }
-          setStoredSummary(fallbackSummary);
+          setStoredSummary(fallbackState);
         }
       } else {
         setSubmitError('No se pudieron enviar los votos. Inténtalo de nuevo.');
@@ -300,7 +344,10 @@ export function VotarPage({
     }
   }
 
-  const alreadyVoted = storedSummary !== null;
+  const alreadyVoted =
+    !loadingSettings &&
+    storedSummary !== null &&
+    storedSummary.epoch === (settings.voteEpoch || 1);
 
   return (
     <div className="min-h-screen bg-[#F6ECDC] text-[#1B1B1B] flex flex-col">
@@ -311,15 +358,15 @@ export function VotarPage({
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="min-h-[44px] px-3 -ml-3 rounded-xl text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer hover:bg-[#0F4A31]/5"
+            className="min-h-[44px] px-3 -ml-3 rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer hover:bg-[#0F4A31]/5"
           >
             ← Portada
           </button>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <span
-            className={`self-start inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-bold ${
+            className={`self-start inline-flex items-center gap-1.5 rounded-none px-3 py-1 text-[13px] font-bold ${
               settings.votingOpen
                 ? 'bg-[#DDEBDF] text-[#0F4A31]'
                 : 'bg-[#F0E2CE] text-[#5B6159]'
@@ -337,19 +384,19 @@ export function VotarPage({
           </span>
 
           <h1 className="font-display text-[34px] leading-[1.03] text-[#0F4A31] m-0">
-            VOTA LO MÁS FEO
+            VOTACIÓN
           </h1>
-          <p className="text-[15px] leading-[1.45] text-[#5B6159] m-0">
-            Un voto por categoría. Busca por nombre o escribe el número del post-it.
+          <p className="text-[14px] leading-[1.45] text-[#5B6159] m-0">
+            Elige un número en cada categoría.
           </p>
         </div>
 
         {alreadyVoted ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[18px] p-6 flex flex-col gap-3.5">
+          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 flex flex-col gap-3.5">
             <h2 className="font-display text-[28px] text-[#0F4A31] m-0">
               ¡VOTOS ENVIADOS!
             </h2>
-            {storedSummary.map((s) => (
+            {storedSummary?.items.map((s) => (
               <div
                 key={s.cat}
                 className="flex justify-between gap-3 border-t border-[#E3DCCB] pt-3 text-[15px]"
@@ -358,35 +405,32 @@ export function VotarPage({
                 <span className="font-bold text-right">{s.pick}</span>
               </div>
             ))}
-            <p className="m-0 text-[15px] leading-[1.45] text-[#5B6159]">
-              Los resultados se desvelan en directo en la pantalla grande.
-            </p>
-            <div className="flex items-center gap-2.5 bg-[#F6ECDC] rounded-[12px] px-3.5 py-3 text-[14px] text-[#3F453E]">
+            <div className="flex items-center gap-2.5 bg-[#F6ECDC] rounded-none px-3.5 py-3 text-[14px] text-[#3F453E]">
               <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
                 <rect x="7" y="2" width="10" height="20" rx="2" stroke="#0F4A31" strokeWidth="2" fill="none" />
                 <path d="M11 18h2" stroke="#0F4A31" strokeWidth="2" strokeLinecap="round" />
               </svg>
-              <span>Este dispositivo ya ha votado. Si vuelves a entrar verás esta pantalla.</span>
+              <span>Este dispositivo ya ha votado.</span>
             </div>
           </div>
         ) : loadingSettings ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[18px] p-6 text-[15px] text-[#5B6159]">
+          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 text-[15px] text-[#5B6159]">
             Cargando votación…
           </div>
         ) : !settings.votingOpen ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[18px] p-6 flex flex-col gap-4">
+          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 flex flex-col gap-4">
             <h2 className="font-display text-2xl text-[#0F4A31] m-0">
-              LA VOTACIÓN ESTÁ CERRADA
+              VOTACIÓN CERRADA
             </h2>
-            <p className="m-0 text-[15px] leading-[1.45] text-[#5B6159]">
-              Espera a que la organización abra las votaciones para emitir tu voto desde este dispositivo.
+            <p className="m-0 text-[14px] leading-[1.45] text-[#5B6159]">
+              La votación aún no está abierta.
             </p>
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-12 rounded-[14px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-base cursor-pointer"
+              className="h-12 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-base cursor-pointer"
             >
-              Volver a la portada
+              Volver a portada
             </button>
           </div>
         ) : (
@@ -490,7 +534,7 @@ export function VotarPage({
                                 },
                               }))
                             }
-                            className={`flex items-center gap-3 min-h-[52px] px-2.5 py-1.5 rounded-[12px] border-2 cursor-pointer text-left ${
+                            className={`flex items-center gap-3 min-h-[52px] px-2.5 py-1.5 rounded-none border-2 cursor-pointer text-left ${
                               isSelected
                                 ? 'border-[#0F4A31] bg-[#EEF5EF]'
                                 : 'border-[#E3DCCB] bg-white hover:border-[#0F4A31]/50'
@@ -593,17 +637,17 @@ export function VotarPage({
               type="button"
               disabled={!ready}
               onClick={handleSend}
-              className={`h-[58px] border-0 rounded-[14px] text-white font-bold text-[17px] transition-colors ${
+              className={`h-[58px] border-0 rounded-none text-white font-bold text-[17px] transition-colors ${
                 ready
                   ? 'bg-[#C62828] cursor-pointer hover:brightness-95'
                   : 'bg-[#9AA39A] cursor-not-allowed'
               }`}
             >
-              {submitting ? 'Enviando votos…' : 'Enviar mis votos'}
+              {submitting ? 'Enviando votos…' : 'Enviar votos'}
             </button>
 
             <p className="m-0 text-[13px] text-[#5B6159] text-center">
-              Un solo voto por dispositivo. No se puede cambiar después.
+              Máximo 1 voto por dispositivo.
             </p>
           </div>
         )}

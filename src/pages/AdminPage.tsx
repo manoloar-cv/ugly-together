@@ -77,6 +77,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
   const [clearingVotes, setClearingVotes] = useState(false);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [resettingAll, setResettingAll] = useState(false);
+  const [resettingDevices, setResettingDevices] = useState(false);
   const [seedingTest, setSeedingTest] = useState(false);
   const [toast, setToast] = useState('');
   const [savingPhase, setSavingPhase] = useState(false);
@@ -205,7 +206,9 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
     return '';
   }
 
-  async function togglePhase(key: keyof ContestSettings) {
+  type PhaseKey = 'registrationOpen' | 'votingOpen' | 'resultsRevealed' | 'resultsPublic';
+
+  async function togglePhase(key: PhaseKey) {
     if (savingPhase) return;
     setSavingPhase(true);
     try {
@@ -334,12 +337,32 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
     setClearingVotes(true);
     try {
       await adminDeleteAllVotes(votes.map((v) => v.id));
+      await adminUpdateSettings({
+        ...settings,
+        voteEpoch: (settings.voteEpoch || 1) + 1,
+      });
       setConfirmClearVotes(false);
-      setToast('Todos los votos han sido borrados.');
+      setToast('Votos borrados y dispositivos desbloqueados.');
     } catch {
       setToast('No se pudieron borrar todos los votos.');
     } finally {
       setClearingVotes(false);
+    }
+  }
+
+  async function handleResetDevices() {
+    if (resettingDevices) return;
+    setResettingDevices(true);
+    try {
+      await adminUpdateSettings({
+        ...settings,
+        voteEpoch: (settings.voteEpoch || 1) + 1,
+      });
+      setToast('Dispositivos reseteados: ya se puede volver a votar.');
+    } catch {
+      setToast('No se pudo resetear el bloqueo de dispositivos.');
+    } finally {
+      setResettingDevices(false);
     }
   }
 
@@ -363,9 +386,13 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
     setResettingAll(true);
     try {
       await adminResetAllData(participants, votes);
+      await adminUpdateSettings({
+        ...settings,
+        voteEpoch: (settings.voteEpoch || 1) + 1,
+      });
       setSelectedNums([]);
       setConfirmResetAll(false);
-      setToast('Concurso reiniciado: participantes y votos borrados.');
+      setToast('Concurso reiniciado: participantes, votos y dispositivos reseteados.');
     } catch {
       setToast('No se pudieron borrar todos los datos.');
     } finally {
@@ -374,7 +401,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
   }
 
   const phases: Array<{
-    key: keyof ContestSettings;
+    key: PhaseKey;
     step: string;
     title: string;
     desc: string;
@@ -385,7 +412,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
       key: 'registrationOpen',
       step: 'Paso 1',
       title: 'Inscripción',
-      desc: 'Mientras esté abierta, la gente puede apuntarse y recibir su número.',
+      desc: 'Permite apuntarse y obtener número.',
       onTxt: 'Abierta',
       offTxt: 'Cerrada',
     },
@@ -393,7 +420,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
       key: 'votingOpen',
       step: 'Paso 2',
       title: 'Votación',
-      desc: 'Mientras esté abierta, se aceptan votos (máx. 1 por dispositivo).',
+      desc: 'Acepta votos (máx. 1 por dispositivo).',
       onTxt: 'Abierta',
       offTxt: 'Cerrada',
     },
@@ -401,7 +428,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
       key: 'resultsRevealed',
       step: 'Paso 3',
       title: 'Desvelar resultados',
-      desc: 'Cierra la votación y activa el recuento en la pantalla grande.',
+      desc: 'Cierra la votación y activa el recuento.',
       onTxt: 'Desvelados',
       offTxt: 'Ocultos',
     },
@@ -409,9 +436,9 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
       key: 'resultsPublic',
       step: 'Paso 4',
       title: 'Recuento público',
-      desc: 'Al terminar el concurso, desbloquea el recuento para todos sin contraseña ni límite de pantalla.',
-      onTxt: 'Desbloqueado para todos',
-      offTxt: 'Solo admin (1 pantalla)',
+      desc: 'Desbloquea el recuento para todos sin contraseña.',
+      onTxt: 'Público',
+      offTxt: 'Solo admin',
     },
   ];
 
@@ -439,21 +466,21 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-[46px] px-4 rounded-[12px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+              className="h-[46px] px-4 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
             >
               Portada
             </button>
             <button
               type="button"
               onClick={() => navigate('/recuento')}
-              className="h-[46px] px-[18px] rounded-[12px] border-0 bg-[#0F4A31] text-white font-bold text-[15px] cursor-pointer"
+              className="h-[46px] px-[18px] rounded-none border-0 bg-[#0F4A31] text-white font-bold text-[15px] cursor-pointer"
             >
-              Abrir pantalla de recuento
+              Recuento
             </button>
             <button
               type="button"
               onClick={onLogout}
-              className="h-[46px] px-4 rounded-[12px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+              className="h-[46px] px-4 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
             >
               Cerrar sesión
             </button>
@@ -573,13 +600,13 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setKeepNum(selectedRows[0]?.number ?? null);
                     setPanel('merge');
                   }}
-                  className={`h-[42px] px-3.5 rounded-[10px] border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[14px] ${
+                  className={`h-[42px] px-3.5 rounded-none border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[14px] ${
                     selectedNums.length < 2
                       ? 'opacity-45 cursor-not-allowed'
                       : 'cursor-pointer'
                   }`}
                 >
-                  Unificar seleccionados ({selectedNums.length})
+                  Unificar ({selectedNums.length})
                 </button>
                 <button
                   type="button"
@@ -593,7 +620,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setFormErr('');
                     setPanel('add');
                   }}
-                  className="h-[42px] px-3.5 rounded-[10px] border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                  className="h-[42px] px-3.5 rounded-none border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
                 >
                   + Nueva inscripción
                 </button>
@@ -680,14 +707,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                   <button
                     type="submit"
                     disabled={savingForm}
-                    className="h-[44px] px-[18px] rounded-[10px] border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
+                    className="h-[44px] px-[18px] rounded-none border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
                   >
                     {savingForm ? 'Guardando…' : 'Guardar'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPanel(null)}
-                    className="h-[44px] px-4 rounded-[10px] border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
+                    className="h-[44px] px-4 rounded-none border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
                   >
                     Cancelar
                   </button>
@@ -735,14 +762,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     type="button"
                     disabled={merging}
                     onClick={handleMerge}
-                    className="h-[44px] px-[18px] rounded-[10px] border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
+                    className="h-[44px] px-[18px] rounded-none border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
                   >
                     {merging ? 'Unificando…' : 'Unificar'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPanel(null)}
-                    className="h-[44px] px-4 rounded-[10px] border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
+                    className="h-[44px] px-4 rounded-none border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
                   >
                     Cancelar
                   </button>
@@ -839,14 +866,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                                     setFormErr('');
                                     setPanel('edit');
                                   }}
-                                  className="h-9 px-3 rounded-[8px] border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
+                                  className="h-9 px-3 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
                                 >
                                   Editar
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDelNum(p.number)}
-                                  className="h-9 px-3 ml-1.5 rounded-[8px] border border-[#E3B3BB] bg-white font-semibold text-[13px] cursor-pointer text-[#C62828]"
+                                  className="h-9 px-3 ml-1.5 rounded-none border border-[#E3B3BB] bg-white font-semibold text-[13px] cursor-pointer text-[#C62828]"
                                 >
                                   Borrar
                                 </button>
@@ -859,14 +886,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(p)}
-                                  className="h-9 px-3 rounded-[8px] border-0 bg-[#C62828] text-white font-bold text-[13px] cursor-pointer"
+                                  className="h-9 px-3 rounded-none border-0 bg-[#C62828] text-white font-bold text-[13px] cursor-pointer"
                                 >
                                   Sí
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDelNum(null)}
-                                  className="h-9 px-3 ml-1.5 rounded-[8px] border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
+                                  className="h-9 px-3 ml-1.5 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
                                 >
                                   No
                                 </button>
@@ -922,7 +949,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                         setFormErr('');
                         setPanel('assign');
                       }}
-                      className="h-[38px] px-3 rounded-[8px] border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[13px] cursor-pointer"
+                      className="h-[38px] px-3 rounded-none border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[13px] cursor-pointer"
                     >
                       Añadir nombre
                     </button>
@@ -956,15 +983,15 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                 Modo prueba
               </h2>
               <p className="m-0 text-[13px] text-[#5B6159]">
-                Genera 50 participantes aleatorios y 100 votos (50 por categoría) para probar la búsqueda y el recuento en directo.
+                50 participantes aleatorios y 100 votos (50 por categoría).
               </p>
               <button
                 type="button"
                 disabled={seedingTest}
                 onClick={handleSeedTest}
-                className="h-11 rounded-[12px] border-2 border-[#0F4A31] bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer disabled:opacity-50"
+                className="h-11 rounded-none border-2 border-[#0F4A31] bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer disabled:opacity-50"
               >
-                {seedingTest ? 'Generando datos…' : 'Generar 50 participantes y 100 votos'}
+                {seedingTest ? 'Generando datos…' : 'Generar prueba (50 + 100)'}
               </button>
             </section>
 
@@ -973,22 +1000,17 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                 Zona de peligro
               </h2>
               {!confirmClearVotes ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={votes.length === 0}
-                    onClick={() => {
-                      setConfirmResetAll(false);
-                      setConfirmClearVotes(true);
-                    }}
-                    className="h-11 rounded-[12px] border-2 border-[#C62828] bg-white text-[#C62828] font-bold text-[14px] cursor-pointer disabled:opacity-50"
-                  >
-                    Borrar todos los votos ({votes.length})
-                  </button>
-                  <span className="text-[13px] text-[#5B6159]">
-                    Pide confirmación. Útil para pruebas antes del día.
-                  </span>
-                </>
+                <button
+                  type="button"
+                  disabled={votes.length === 0}
+                  onClick={() => {
+                    setConfirmResetAll(false);
+                    setConfirmClearVotes(true);
+                  }}
+                  className="h-11 rounded-none border-2 border-[#C62828] bg-white text-[#C62828] font-bold text-[14px] cursor-pointer disabled:opacity-50"
+                >
+                  Borrar todos los votos ({votes.length})
+                </button>
               ) : (
                 <div className="flex flex-col gap-2">
                   <span className="text-[13px] font-semibold text-[#C62828]">
@@ -999,20 +1021,31 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                       type="button"
                       disabled={clearingVotes}
                       onClick={handleClearVotes}
-                      className="flex-1 h-10 rounded-[10px] border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                      className="flex-1 h-10 rounded-none border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
                     >
                       {clearingVotes ? 'Borrando…' : 'Sí, borrar todo'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClearVotes(false)}
-                      className="flex-1 h-10 rounded-[10px] border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
+                      className="flex-1 h-10 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
                     >
                       Cancelar
                     </button>
                   </div>
                 </div>
               )}
+
+              <button
+                type="button"
+                disabled={resettingDevices}
+                onClick={handleResetDevices}
+                className="h-11 rounded-none border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[14px] cursor-pointer disabled:opacity-50"
+              >
+                {resettingDevices
+                  ? 'Reseteando dispositivos…'
+                  : 'Resetear votos de dispositivos'}
+              </button>
 
               {!confirmResetAll ? (
                 <button
@@ -1022,9 +1055,9 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setConfirmClearVotes(false);
                     setConfirmResetAll(true);
                   }}
-                  className="h-11 mt-1 rounded-[12px] border border-[#E3B3BB] bg-white text-[#C62828] font-semibold text-[13px] cursor-pointer disabled:opacity-50"
+                  className="h-11 mt-1 rounded-none border border-[#E3B3BB] bg-white text-[#C62828] font-semibold text-[13px] cursor-pointer disabled:opacity-50"
                 >
-                  Reiniciar concurso (participantes y votos)
+                  Reiniciar concurso
                 </button>
               ) : (
                 <div className="flex flex-col gap-2 pt-2 border-t border-[#F0EADC]">
@@ -1036,14 +1069,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                       type="button"
                       disabled={resettingAll}
                       onClick={handleResetAll}
-                      className="flex-1 h-10 rounded-[10px] border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                      className="flex-1 h-10 rounded-none border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
                     >
                       {resettingAll ? 'Reiniciando…' : 'Sí, reiniciar'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmResetAll(false)}
-                      className="flex-1 h-10 rounded-[10px] border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
+                      className="flex-1 h-10 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
                     >
                       Cancelar
                     </button>

@@ -61,11 +61,12 @@ service cloud.firestore {
 
     function isValidSettings(data) {
       return data.keys().hasAll(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'updatedAt']) &&
-        data.keys().hasOnly(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'updatedAt']) &&
+        data.keys().hasOnly(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'voteEpoch', 'updatedAt']) &&
         data.registrationOpen is bool &&
         data.votingOpen is bool &&
         data.resultsRevealed is bool &&
         data.resultsPublic is bool &&
+        (!('voteEpoch' in data) || (data.voteEpoch is int && data.voteEpoch >= 1 && data.voteEpoch <= 100000)) &&
         data.updatedAt is timestamp;
     }
 
@@ -161,7 +162,7 @@ service cloud.firestore {
         isValidId(settingId) &&
         settingId == 'main' &&
         isValidSettings(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'voteEpoch', 'updatedAt']) &&
         incoming().updatedAt == request.time;
       allow delete: if false;
     }

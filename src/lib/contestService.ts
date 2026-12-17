@@ -35,6 +35,7 @@ const DEFAULT_SETTINGS: ContestSettings = {
   votingOpen: false,
   resultsRevealed: false,
   resultsPublic: false,
+  voteEpoch: 1,
 };
 
 function formatTimeLabel(ts: unknown): string {
@@ -85,6 +86,10 @@ export function subscribeSettings(
           votingOpen: Boolean(d.votingOpen),
           resultsRevealed: Boolean(d.resultsRevealed),
           resultsPublic: Boolean(d.resultsPublic),
+          voteEpoch:
+            typeof d.voteEpoch === 'number' && Number.isInteger(d.voteEpoch) && d.voteEpoch >= 1
+              ? d.voteEpoch
+              : 1,
         },
         true,
       );
@@ -298,6 +303,10 @@ export async function adminUpdateSettings(next: ContestSettings): Promise<void> 
       votingOpen: next.votingOpen,
       resultsRevealed: next.resultsRevealed,
       resultsPublic: next.resultsPublic,
+      voteEpoch:
+        typeof next.voteEpoch === 'number' && Number.isInteger(next.voteEpoch) && next.voteEpoch >= 1
+          ? next.voteEpoch
+          : 1,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {

@@ -21,6 +21,10 @@
           "type": "boolean",
           "description": "Whether results are unlocked for everyone without password or single-screen lock."
         },
+        "voteEpoch": {
+          "type": "integer",
+          "description": "Voting round counter incremented when admin resets device vote locks."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

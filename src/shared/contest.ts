@@ -27,6 +27,7 @@ export interface ContestSettings {
   votingOpen: boolean;
   resultsRevealed: boolean;
   resultsPublic: boolean;
+  voteEpoch: number;
 }
 
 export interface ParticipantRecord {

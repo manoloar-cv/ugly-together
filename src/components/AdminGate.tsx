@@ -7,7 +7,14 @@ import {
   logoutAdmin,
   setupAdminPassword,
 } from '../lib/adminAuth';
-import { auth, db, logOutFirebase, signInWithGoogle } from '../lib/firebase';
+import {
+  auth,
+  checkGoogleRedirectResult,
+  db,
+  logOutFirebase,
+  signInWithGoogle,
+  signInWithGoogleRedirect,
+} from '../lib/firebase';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'manuel.arias.rodil@gmail.com';
 
@@ -97,14 +104,58 @@ export function AdminGate({
     }
   }
 
+  useEffect(() => {
+    checkGoogleRedirectResult().catch((err) => {
+      const code = typeof err === 'object' && err && 'code' in err ? String(err.code) : '';
+      if (code && code !== 'auth/null-user') {
+        setFbError(formatAuthError(code, err instanceof Error ? err.message : ''));
+      }
+    });
+  }, []);
+
+  function formatAuthError(code: string, message: string): string {
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    if (code === 'auth/unauthorized-domain') {
+      return `El dominio «${host}» no está autorizado en Firebase Auth (${code}). Este proyecto de Firebase solo autoriza automáticamente la app publicada desde Google AI Studio (Cloud Run).`;
+    }
+    if (code === 'auth/popup-blocked') {
+      return `El navegador ha bloqueado la ventana emergente de Google (${code}). Permite ventanas emergentes para este sitio e inténtalo de nuevo.`;
+    }
+    if (code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') {
+      return '';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return `El inicio de sesión con Google no está activado en Firebase (${code}).`;
+    }
+    if (code === 'auth/network-request-failed') {
+      return `Error de red al conectar con Google (${code}). Comprueba tu conexión o bloqueadores.`;
+    }
+    return `No se pudo iniciar sesión con Google (${code || message || 'error desconocido'}).`;
+  }
+
   async function handleGoogleAdmin() {
     setFbError('');
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code = typeof err === 'object' && err && 'code' in err ? String(err.code) : '';
       const msg = err instanceof Error ? err.message : '';
-      if (!msg.includes('popup-closed')) {
-        setFbError('No se pudo iniciar sesión con Google.');
+      if (code === 'auth/popup-blocked') {
+        try {
+          await signInWithGoogleRedirect();
+          return;
+        } catch (redirErr) {
+          const redirCode =
+            typeof redirErr === 'object' && redirErr && 'code' in redirErr
+              ? String(redirErr.code)
+              : code;
+          setFbError(formatAuthError(redirCode, msg));
+          return;
+        }
+      }
+      const formatted = formatAuthError(code, msg);
+      if (formatted) {
+        setFbError(formatted);
       }
     }
   }
@@ -178,7 +229,7 @@ export function AdminGate({
           <button
             type="submit"
             disabled={submittingPwd || pwd.length === 0}
-            className="h-[52px] border-0 rounded-[14px] bg-[#0F4A31] text-white font-bold text-[16px] cursor-pointer disabled:opacity-60"
+            className="h-[52px] border-0 rounded-none bg-[#0F4A31] text-white font-bold text-[16px] cursor-pointer disabled:opacity-60"
           >
             {submittingPwd
               ? 'Verificando…'
@@ -191,9 +242,9 @@ export function AdminGate({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="min-h-[44px] text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer"
+              className="min-h-[44px] rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer"
             >
-              Volver a la portada
+              Volver a portada
             </button>
           )}
         </form>
@@ -229,7 +280,7 @@ export function AdminGate({
           <button
             type="button"
             onClick={handleGoogleAdmin}
-            className="h-[52px] border-0 rounded-[14px] bg-[#C62828] text-white font-bold text-[16px] cursor-pointer"
+            className="h-[52px] border-0 rounded-none bg-[#C62828] text-white font-bold text-[16px] cursor-pointer"
           >
             {fbUser ? 'Cambiar cuenta Google' : 'Conectar cuenta Google'}
           </button>
@@ -238,7 +289,7 @@ export function AdminGate({
             <button
               type="button"
               onClick={() => logOutFirebase()}
-              className="h-[44px] rounded-[12px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[14px] cursor-pointer"
+              className="h-[44px] rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[14px] cursor-pointer"
             >
               Desconectar Google
             </button>
@@ -247,7 +298,7 @@ export function AdminGate({
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[44px] text-sm font-semibold text-[#5B6159] bg-transparent border-0 cursor-pointer"
+            className="min-h-[44px] rounded-none text-sm font-semibold text-[#5B6159] bg-transparent border-0 cursor-pointer"
           >
             Cerrar sesión admin
           </button>
