@@ -1,0 +1,1059 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AdminGate } from '../components/AdminGate';
+import { pushAdminRecuentoSnapshot } from '../lib/adminAuth';
+import {
+  adminDeleteAllVotes,
+  adminDeleteParticipant,
+  adminMergeParticipants,
+  adminResetAllData,
+  adminSaveParticipant,
+  adminSeedTestData,
+  adminUpdateSettings,
+  buildResultsSummaryData,
+  saveResultsSummary,
+  subscribeAdminDashboard,
+} from '../lib/contestService';
+import {
+  DEPARTMENTS,
+  type ContestSettings,
+  type Department,
+  type ParticipantRecord,
+  type VoteRecord,
+  normalizeText,
+} from '../shared/contest';
+
+interface AdminPageProps {
+  settings: ContestSettings;
+  navigate: (to: string) => void;
+}
+
+type PanelMode = null | 'add' | 'assign' | 'edit' | 'merge';
+
+export function AdminPage({ settings, navigate }: AdminPageProps) {
+  return (
+    <AdminGate
+      title="Panel admin"
+      onNavigateHome={() => navigate('/')}
+    >
+      {({ logout }) => (
+        <AdminDashboard settings={settings} navigate={navigate} onLogout={logout} />
+      )}
+    </AdminGate>
+  );
+}
+
+interface AdminDashboardProps {
+  settings: ContestSettings;
+  navigate: (to: string) => void;
+  onLogout: () => Promise<void>;
+}
+
+function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
+  const [participants, setParticipants] = useState<ParticipantRecord[]>([]);
+  const [votes, setVotes] = useState<VoteRecord[]>([]);
+  const [dashboardLoaded, setDashboardLoaded] = useState(false);
+  const [searchQ, setSearchQ] = useState('');
+  const [selectedNums, setSelectedNums] = useState<number[]>([]);
+  const [panel, setPanel] = useState<PanelMode>(null);
+  const [form, setForm] = useState<{
+    num: string;
+    name: string;
+    dept: Department | '';
+    editing: number | null;
+  }>({
+    num: '',
+    name: '',
+    dept: '',
+    editing: null,
+  });
+  const [formErr, setFormErr] = useState('');
+  const [savingForm, setSavingForm] = useState(false);
+
+  const [keepNum, setKeepNum] = useState<number | null>(null);
+  const [merging, setMerging] = useState(false);
+
+  const [confirmDelNum, setConfirmDelNum] = useState<number | null>(null);
+  const [confirmClearVotes, setConfirmClearVotes] = useState(false);
+  const [clearingVotes, setClearingVotes] = useState(false);
+  const [confirmResetAll, setConfirmResetAll] = useState(false);
+  const [resettingAll, setResettingAll] = useState(false);
+  const [seedingTest, setSeedingTest] = useState(false);
+  const [toast, setToast] = useState('');
+  const [savingPhase, setSavingPhase] = useState(false);
+
+  useEffect(() => {
+    const unsub = subscribeAdminDashboard(
+      (nextParticipants, nextVotes) => {
+        setParticipants(nextParticipants);
+        setVotes(nextVotes);
+        setDashboardLoaded(true);
+      },
+      (err) => {
+        console.error(err);
+        setToast('Error cargando datos en tiempo real.');
+      },
+    );
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!dashboardLoaded) return;
+    const summary = buildResultsSummaryData(participants, votes);
+    pushAdminRecuentoSnapshot({
+      jerseySeq: summary.jerseySeq,
+      compSeq: summary.compSeq,
+      participants: summary.participants,
+      resultsRevealed: settings.resultsRevealed,
+      resultsPublic: settings.resultsPublic,
+    }).catch(() => {});
+
+    if (settings.resultsRevealed || settings.resultsPublic) {
+      saveResultsSummary(participants, votes).catch(() => {});
+    }
+  }, [
+    dashboardLoaded,
+    participants,
+    votes,
+    settings.resultsRevealed,
+    settings.resultsPublic,
+  ]);
+
+  const stats = useMemo(() => {
+    const jerseyVotes = votes.filter((v) => v.category === 'jersey');
+    const compVotes = votes.filter((v) => v.category === 'comp');
+    const jerseyCandidates = new Set(jerseyVotes.map((v) => v.targetNumber)).size;
+    const compCandidates = new Set(compVotes.map((v) => v.targetNumber)).size;
+    const devices = new Set(votes.map((v) => v.deviceId)).size;
+
+    return [
+      { label: 'Inscritos', value: String(participants.length), sub: 'de ~200 personas' },
+      {
+        label: 'Votos mejor ugly sweater',
+        value: String(jerseyVotes.length),
+        sub: `${jerseyCandidates} candidatos con votos`,
+      },
+      {
+        label: 'Votos mejor complemento',
+        value: String(compVotes.length),
+        sub: `${compCandidates} candidatos con votos`,
+      },
+      {
+        label: 'Dispositivos que han votado',
+        value: String(devices),
+        sub: 'máx. 1 voto por dispositivo',
+      },
+    ];
+  }, [participants, votes]);
+
+  const freeVotedNumbers = useMemo(() => {
+    const registeredSet = new Set(participants.map((p) => p.number));
+    const counts = new Map<number, number>();
+    for (const v of votes) {
+      if (!registeredSet.has(v.targetNumber)) {
+        counts.set(v.targetNumber, (counts.get(v.targetNumber) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .map(([num, count]) => ({ num, votes: count }));
+  }, [participants, votes]);
+
+  const deptBars = useMemo(() => {
+    const counts: Record<Department, number> = {
+      Transporte: 0,
+      'Control de Stock': 0,
+      Tech: 0,
+      Aduanas: 0,
+    };
+    for (const p of participants) {
+      counts[p.department] = (counts[p.department] || 0) + 1;
+    }
+    const maxCount = Math.max(1, ...Object.values(counts));
+    return DEPARTMENTS.map((name) => ({
+      name,
+      n: counts[name],
+      pct: Math.round((counts[name] / maxCount) * 100),
+    }));
+  }, [participants]);
+
+  const filteredParticipants = useMemo(() => {
+    const q = normalizeText(searchQ);
+    if (!q) return participants;
+    return participants.filter(
+      (p) => p.nameNormalized.includes(q) || String(p.number).startsWith(q),
+    );
+  }, [participants, searchQ]);
+
+  const selectedRows = useMemo(
+    () => participants.filter((p) => selectedNums.includes(p.number)),
+    [participants, selectedNums],
+  );
+
+  const effectiveKeepNum =
+    keepNum !== null && selectedRows.some((r) => r.number === keepNum)
+      ? keepNum
+      : selectedRows[0]?.number ?? null;
+
+  function nextFreeNumber(): string {
+    const used = new Set([
+      ...participants.map((p) => p.number),
+      ...freeVotedNumbers.map((f) => f.num),
+    ]);
+    for (let i = 1; i <= 300; i++) {
+      if (!used.has(i)) return String(i);
+    }
+    return '';
+  }
+
+  async function togglePhase(key: keyof ContestSettings) {
+    if (savingPhase) return;
+    setSavingPhase(true);
+    try {
+      let next: ContestSettings;
+      if (key === 'resultsRevealed') {
+        if (!settings.resultsRevealed) {
+          next = {
+            ...settings,
+            resultsRevealed: true,
+            votingOpen: false,
+          };
+        } else {
+          next = {
+            ...settings,
+            resultsRevealed: false,
+            resultsPublic: false,
+          };
+        }
+      } else if (key === 'resultsPublic') {
+        if (!settings.resultsPublic) {
+          next = {
+            ...settings,
+            resultsRevealed: true,
+            resultsPublic: true,
+            votingOpen: false,
+          };
+        } else {
+          next = {
+            ...settings,
+            resultsPublic: false,
+          };
+        }
+      } else {
+        next = {
+          ...settings,
+          [key]: !settings[key],
+        };
+      }
+
+      if (next.resultsRevealed || next.resultsPublic) {
+        const summary = await saveResultsSummary(participants, votes);
+        await pushAdminRecuentoSnapshot({
+          jerseySeq: summary.jerseySeq,
+          compSeq: summary.compSeq,
+          participants: summary.participants,
+          resultsRevealed: next.resultsRevealed,
+          resultsPublic: next.resultsPublic,
+        });
+      }
+
+      await adminUpdateSettings(next);
+    } catch {
+      setToast('No se pudo actualizar la fase en Firestore.');
+    } finally {
+      setSavingPhase(false);
+    }
+  }
+
+  async function handleSaveForm(e: FormEvent) {
+    e.preventDefault();
+    setFormErr('');
+    const numStr = form.num.trim();
+    const n = Number(numStr);
+    if (!/^\d+$/.test(numStr) || n < 0 || n > 300) {
+      setFormErr('El número tiene que estar entre 0 y 300.');
+      return;
+    }
+    if (form.name.trim().length < 3 || !form.dept) {
+      setFormErr('Falta el nombre o el departamento.');
+      return;
+    }
+
+    setSavingForm(true);
+    try {
+      const wasFree = freeVotedNumbers.some((x) => x.num === n);
+      await adminSaveParticipant({
+        number: n,
+        name: form.name,
+        department: form.dept,
+        editingNumber: form.editing,
+        existingParticipants: participants,
+      });
+      const prefix = wasFree
+        ? 'Nombre añadido al #'
+        : form.editing !== null
+          ? 'Guardados los cambios de #'
+          : 'Inscripción creada: #';
+      setPanel(null);
+      setToast(`${prefix}${n} · ${form.name.trim()}`);
+    } catch (err) {
+      setFormErr(err instanceof Error ? err.message : 'No se pudo guardar.');
+    } finally {
+      setSavingForm(false);
+    }
+  }
+
+  async function handleDelete(target: ParticipantRecord) {
+    try {
+      await adminDeleteParticipant(target, participants);
+      setSelectedNums((prev) => prev.filter((x) => x !== target.number));
+      setConfirmDelNum(null);
+      setToast(`Borrada la inscripción #${target.number} · ${target.name}`);
+    } catch {
+      setToast('No se pudo borrar la inscripción.');
+    }
+  }
+
+  async function handleMerge() {
+    if (effectiveKeepNum === null || selectedRows.length < 2) return;
+    const removeList = selectedRows.filter((p) => p.number !== effectiveKeepNum);
+    setMerging(true);
+    try {
+      await adminMergeParticipants(effectiveKeepNum, removeList, participants, votes);
+      const gone = removeList.map((p) => `#${p.number}`).join(', ');
+      setSelectedNums([]);
+      setPanel(null);
+      setToast(`Unificado en #${effectiveKeepNum}. ${gone} eliminado y sus votos traspasados.`);
+    } catch {
+      setToast('Error al unificar inscripciones.');
+    } finally {
+      setMerging(false);
+    }
+  }
+
+  async function handleClearVotes() {
+    setClearingVotes(true);
+    try {
+      await adminDeleteAllVotes(votes.map((v) => v.id));
+      setConfirmClearVotes(false);
+      setToast('Todos los votos han sido borrados.');
+    } catch {
+      setToast('No se pudieron borrar todos los votos.');
+    } finally {
+      setClearingVotes(false);
+    }
+  }
+
+  async function handleSeedTest() {
+    if (seedingTest) return;
+    setSeedingTest(true);
+    try {
+      const res = await adminSeedTestData(participants);
+      setToast(
+        `Prueba generada: +${res.addedParticipants} participantes aleatorios y +${res.addedVotes} votos (50 por categoría).`,
+      );
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'No se pudieron generar los datos de prueba.');
+    } finally {
+      setSeedingTest(false);
+    }
+  }
+
+  async function handleResetAll() {
+    if (resettingAll) return;
+    setResettingAll(true);
+    try {
+      await adminResetAllData(participants, votes);
+      setSelectedNums([]);
+      setConfirmResetAll(false);
+      setToast('Concurso reiniciado: participantes y votos borrados.');
+    } catch {
+      setToast('No se pudieron borrar todos los datos.');
+    } finally {
+      setResettingAll(false);
+    }
+  }
+
+  const phases: Array<{
+    key: keyof ContestSettings;
+    step: string;
+    title: string;
+    desc: string;
+    onTxt: string;
+    offTxt: string;
+  }> = [
+    {
+      key: 'registrationOpen',
+      step: 'Paso 1',
+      title: 'Inscripción',
+      desc: 'Mientras esté abierta, la gente puede apuntarse y recibir su número.',
+      onTxt: 'Abierta',
+      offTxt: 'Cerrada',
+    },
+    {
+      key: 'votingOpen',
+      step: 'Paso 2',
+      title: 'Votación',
+      desc: 'Mientras esté abierta, se aceptan votos (máx. 1 por dispositivo).',
+      onTxt: 'Abierta',
+      offTxt: 'Cerrada',
+    },
+    {
+      key: 'resultsRevealed',
+      step: 'Paso 3',
+      title: 'Desvelar resultados',
+      desc: 'Cierra la votación y activa el recuento en la pantalla grande.',
+      onTxt: 'Desvelados',
+      offTxt: 'Ocultos',
+    },
+    {
+      key: 'resultsPublic',
+      step: 'Paso 4',
+      title: 'Recuento público',
+      desc: 'Al terminar el concurso, desbloquea el recuento para todos sin contraseña ni límite de pantalla.',
+      onTxt: 'Desbloqueado para todos',
+      offTxt: 'Solo admin (1 pantalla)',
+    },
+  ];
+
+  const panelTitle =
+    panel === 'add'
+      ? 'Nueva inscripción'
+      : panel === 'assign'
+        ? `Añadir nombre al número ${form.num}`
+        : `Editar inscripción #${form.editing}`;
+
+  return (
+    <div className="min-h-screen bg-[#F6ECDC] text-[#1B1B1B]">
+      <div className="max-w-[1200px] mx-auto px-6 pt-8 pb-12 flex flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#C62828]">
+              Mejor ugly sweater y mejor complemento
+            </span>
+            <h1 className="font-display text-[40px] leading-none text-[#0F4A31] m-0">
+              PANEL ADMIN
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="h-[46px] px-4 rounded-[12px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+            >
+              Portada
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/recuento')}
+              className="h-[46px] px-[18px] rounded-[12px] border-0 bg-[#0F4A31] text-white font-bold text-[15px] cursor-pointer"
+            >
+              Abrir pantalla de recuento
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="h-[46px] px-4 rounded-[12px] border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          {phases.map((p) => {
+            const active = settings[p.key];
+            return (
+              <div
+                key={p.key}
+                className={`bg-[#FFFDF8] border-2 rounded-[18px] p-5 flex flex-col gap-3 ${
+                  active ? 'border-[#1F7A4D]' : 'border-[#E3DCCB]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[13px] font-semibold text-[#5B6159]">
+                      {p.step}
+                    </span>
+                    <h2 className="m-0 text-[20px] font-bold">{p.title}</h2>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={active}
+                    aria-label={p.title}
+                    disabled={savingPhase}
+                    onClick={() => togglePhase(p.key)}
+                    className={`w-[60px] h-[34px] rounded-full border-0 p-[3px] flex cursor-pointer shrink-0 transition-colors ${
+                      active ? 'bg-[#1F7A4D] justify-end' : 'bg-[#B9B3A3] justify-start'
+                    }`}
+                  >
+                    <span className="w-[28px] h-[28px] rounded-full bg-white block" />
+                  </button>
+                </div>
+                <span
+                  className={`text-[15px] font-bold ${
+                    active ? 'text-[#1F7A4D]' : 'text-[#5B6159]'
+                  }`}
+                >
+                  {active ? p.onTxt : p.offTxt}
+                </span>
+                <p className="m-0 text-[14px] leading-[1.45] text-[#5B6159]">
+                  {p.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((s) => (
+            <div
+              key={s.label}
+              className="bg-[#0F4A31] text-[#F6ECDC] rounded-[18px] px-5 py-[18px] flex flex-col gap-1"
+            >
+              <span className="text-[14px] text-[#C9D8CC]">{s.label}</span>
+              <span className="font-display-num text-[44px] leading-[1.05]">
+                {s.value}
+              </span>
+              <span className="text-[13px] text-[#C9D8CC]">{s.sub}</span>
+            </div>
+          ))}
+        </div>
+
+        {toast && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 bg-[#DDEBDF] border border-[#1F7A4D] rounded-[14px] px-4 py-3 text-[15px] font-semibold text-[#0F4A31]"
+          >
+            <span>{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast('')}
+              aria-label="Cerrar aviso"
+              className="w-9 h-9 border-0 bg-transparent cursor-pointer flex items-center justify-center"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6 6l12 12M18 6L6 18"
+                  stroke="#0F4A31"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <section className="w-full lg:flex-[2] min-w-0 bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="m-0 text-[20px] font-bold">
+                Inscritos{' '}
+                <span className="text-[#5B6159] font-medium">
+                  · {participants.length}
+                </span>
+              </h2>
+              <div className="flex flex-wrap gap-2 items-center">
+                <label htmlFor="buscar-admin" className="sr-only">
+                  Buscar inscrito
+                </label>
+                <input
+                  id="buscar-admin"
+                  type="text"
+                  value={searchQ}
+                  onChange={(e) => setSearchQ(e.target.value)}
+                  placeholder="Buscar nombre o número"
+                  className="h-[42px] w-[210px] max-w-full border-[1.5px] border-[#B9B3A3] rounded-[10px] px-3 text-[15px] bg-white box-border"
+                />
+                <button
+                  type="button"
+                  disabled={selectedNums.length < 2}
+                  onClick={() => {
+                    setKeepNum(selectedRows[0]?.number ?? null);
+                    setPanel('merge');
+                  }}
+                  className={`h-[42px] px-3.5 rounded-[10px] border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[14px] ${
+                    selectedNums.length < 2
+                      ? 'opacity-45 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`}
+                >
+                  Unificar seleccionados ({selectedNums.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({
+                      num: nextFreeNumber(),
+                      name: '',
+                      dept: '',
+                      editing: null,
+                    });
+                    setFormErr('');
+                    setPanel('add');
+                  }}
+                  className="h-[42px] px-3.5 rounded-[10px] border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                >
+                  + Nueva inscripción
+                </button>
+              </div>
+            </div>
+
+            {(panel === 'add' || panel === 'assign' || panel === 'edit') && (
+              <form
+                onSubmit={handleSaveForm}
+                className="bg-[#F6ECDC] border-2 border-[#0F4A31] rounded-[14px] p-4 flex flex-col gap-3"
+              >
+                <h3 className="m-0 text-[17px] font-bold">{panelTitle}</h3>
+                <div className="flex flex-wrap gap-3 items-end">
+                  <div className="flex flex-col gap-1.5 w-24">
+                    <label htmlFor="f-num" className="text-[13px] font-semibold">
+                      Número
+                    </label>
+                    <input
+                      id="f-num"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={3}
+                      readOnly={panel === 'assign'}
+                      value={form.num}
+                      onChange={(e) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          num: e.target.value.replace(/\D/g, ''),
+                        }));
+                        setFormErr('');
+                      }}
+                      className={`h-[44px] border-[1.5px] border-[#B9B3A3] rounded-[10px] px-2.5 text-[16px] font-bold box-border w-full ${
+                        panel === 'assign' ? 'bg-[#F0EADC]' : 'bg-white'
+                      }`}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
+                    <label htmlFor="f-name" className="text-[13px] font-semibold">
+                      Nombre y apellido
+                    </label>
+                    <input
+                      id="f-name"
+                      type="text"
+                      maxLength={100}
+                      value={form.name}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, name: e.target.value }));
+                        setFormErr('');
+                      }}
+                      className="h-[44px] border-[1.5px] border-[#B9B3A3] rounded-[10px] px-3 text-[16px] bg-white box-border"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5 flex-1 min-w-[170px]">
+                    <label htmlFor="f-dept" className="text-[13px] font-semibold">
+                      Departamento
+                    </label>
+                    <select
+                      id="f-dept"
+                      value={form.dept}
+                      onChange={(e) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          dept: e.target.value as Department | '',
+                        }));
+                        setFormErr('');
+                      }}
+                      className="h-[44px] border-[1.5px] border-[#B9B3A3] rounded-[10px] px-2.5 text-[16px] bg-white"
+                    >
+                      <option value="">Elige…</option>
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {formErr && (
+                  <span role="alert" className="text-[14px] font-semibold text-[#C62828]">
+                    {formErr}
+                  </span>
+                )}
+                <div className="flex gap-2.5">
+                  <button
+                    type="submit"
+                    disabled={savingForm}
+                    className="h-[44px] px-[18px] rounded-[10px] border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
+                  >
+                    {savingForm ? 'Guardando…' : 'Guardar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPanel(null)}
+                    className="h-[44px] px-4 rounded-[10px] border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {panel === 'merge' && selectedRows.length >= 2 && (
+              <div className="bg-[#F6ECDC] border-2 border-[#0F4A31] rounded-[14px] p-4 flex flex-col gap-3">
+                <h3 className="m-0 text-[17px] font-bold">Unificar inscripciones</h3>
+                <p className="m-0 text-[14px] text-[#5B6159]">
+                  Elige el número que se queda. Los demás se borran y sus votos pasan a él.
+                </p>
+                <fieldset className="border-0 m-0 p-0 flex flex-col gap-2">
+                  <legend className="sr-only">Número que se queda</legend>
+                  {selectedRows.map((m) => {
+                    const checked = m.number === effectiveKeepNum;
+                    return (
+                      <label
+                        key={m.number}
+                        className={`flex items-center gap-3 bg-white border-2 rounded-[10px] px-3 py-2.5 cursor-pointer ${
+                          checked ? 'border-[#0F4A31]' : 'border-[#E3DCCB]'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="keep"
+                          checked={checked}
+                          onChange={() => setKeepNum(m.number)}
+                          className="w-[18px] h-[18px]"
+                        />
+                        <span className="inline-flex w-[34px] h-[34px] items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
+                          {m.number}
+                        </span>
+                        <span className="font-semibold">{m.name}</span>
+                        <span className="text-[#5B6159]">
+                          {m.department} · {m.createdTimeLabel}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    disabled={merging}
+                    onClick={handleMerge}
+                    className="h-[44px] px-[18px] rounded-[10px] border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
+                  >
+                    {merging ? 'Unificando…' : 'Unificar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPanel(null)}
+                    className="h-[44px] px-4 rounded-[10px] border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-[15px] min-w-[600px]">
+                <thead>
+                  <tr className="text-left text-[#5B6159] text-[13px]">
+                    <th className="py-2 pr-1.5 pl-2.5 border-b-2 border-[#E3DCCB] w-7">
+                      <span className="sr-only">Seleccionar</span>
+                    </th>
+                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                      Nº
+                    </th>
+                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                      Nombre
+                    </th>
+                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                      Departamento
+                    </th>
+                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                      Hora
+                    </th>
+                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                      <span className="sr-only">Acciones</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredParticipants.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="py-8 text-center text-sm text-[#5B6159]"
+                      >
+                        {participants.length === 0
+                          ? 'Todavía no hay personas inscritas.'
+                          : 'No hay coincidencias con esa búsqueda.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredParticipants.map((p) => {
+                      const isSel = selectedNums.includes(p.number);
+                      const confirming = confirmDelNum === p.number;
+                      return (
+                        <tr
+                          key={p.number}
+                          className={isSel ? 'bg-[#FFF3CC]' : 'bg-transparent'}
+                        >
+                          <td className="py-2 pr-1.5 pl-2.5 border-b border-[#F0EADC]">
+                            <input
+                              type="checkbox"
+                              checked={isSel}
+                              onChange={() =>
+                                setSelectedNums((prev) =>
+                                  prev.includes(p.number)
+                                    ? prev.filter((x) => x !== p.number)
+                                    : [...prev, p.number],
+                                )
+                              }
+                              aria-label={`Seleccionar ${p.name}`}
+                              className="w-[18px] h-[18px]"
+                            />
+                          </td>
+                          <td className="py-2 px-2.5 border-b border-[#F0EADC]">
+                            <span className="inline-flex w-9 h-9 items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
+                              {p.number}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2.5 border-b border-[#F0EADC] font-semibold">
+                            {p.name}
+                          </td>
+                          <td className="py-2 px-2.5 border-b border-[#F0EADC]">
+                            {p.department}
+                          </td>
+                          <td className="py-2 px-2.5 border-b border-[#F0EADC] text-[#5B6159]">
+                            {p.createdTimeLabel}
+                          </td>
+                          <td className="py-2 px-2.5 border-b border-[#F0EADC] text-right whitespace-nowrap">
+                            {!confirming ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setForm({
+                                      num: String(p.number),
+                                      name: p.name,
+                                      dept: p.department,
+                                      editing: p.number,
+                                    });
+                                    setFormErr('');
+                                    setPanel('edit');
+                                  }}
+                                  className="h-9 px-3 rounded-[8px] border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
+                                >
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDelNum(p.number)}
+                                  className="h-9 px-3 ml-1.5 rounded-[8px] border border-[#E3B3BB] bg-white font-semibold text-[13px] cursor-pointer text-[#C62828]"
+                                >
+                                  Borrar
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-[13px] font-semibold text-[#C62828] mr-1.5">
+                                  ¿Borrar? Sus votos quedan como número libre
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(p)}
+                                  className="h-9 px-3 rounded-[8px] border-0 bg-[#C62828] text-white font-bold text-[13px] cursor-pointer"
+                                >
+                                  Sí
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDelNum(null)}
+                                  className="h-9 px-3 ml-1.5 rounded-[8px] border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
+                                >
+                                  No
+                                </button>
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <span className="text-[13px] text-[#5B6159]">
+              Mostrando {filteredParticipants.length} de {participants.length} · los votos por persona no se ven hasta el recuento
+            </span>
+          </section>
+
+          <aside className="w-full lg:flex-1 lg:min-w-[300px] flex flex-col gap-4">
+            <section className="bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-3">
+              <h2 className="m-0 text-[18px] font-bold">
+                Números votados sin inscribir
+              </h2>
+              <p className="m-0 text-[14px] text-[#5B6159]">
+                Gente con post-it que no se apuntó. Ponles nombre para que salgan bien en el recuento.
+              </p>
+              {freeVotedNumbers.length === 0 ? (
+                <span className="text-[14px] text-[#1F7A4D] font-semibold">
+                  Todos los números votados tienen nombre.
+                </span>
+              ) : (
+                freeVotedNumbers.map((f) => (
+                  <div
+                    key={f.num}
+                    className="flex items-center gap-3 border-t border-[#F0EADC] pt-2.5"
+                  >
+                    <span className="inline-flex min-w-[44px] h-10 px-1 items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
+                      {f.num}
+                    </span>
+                    <span className="flex-1 text-[14px] text-[#5B6159]">
+                      {f.votes} {f.votes === 1 ? 'voto' : 'votos'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm({
+                          num: String(f.num),
+                          name: '',
+                          dept: '',
+                          editing: null,
+                        });
+                        setFormErr('');
+                        setPanel('assign');
+                      }}
+                      className="h-[38px] px-3 rounded-[8px] border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[13px] cursor-pointer"
+                    >
+                      Añadir nombre
+                    </button>
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section className="bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-3">
+              <h2 className="m-0 text-[18px] font-bold">
+                Inscritos por departamento
+              </h2>
+              {deptBars.map((d) => (
+                <div key={d.name} className="flex flex-col gap-1">
+                  <div className="flex justify-between text-[14px]">
+                    <span>{d.name}</span>
+                    <span className="font-bold font-display-num">{d.n}</span>
+                  </div>
+                  <div className="h-2.5 bg-[#F0EADC] rounded-full overflow-hidden">
+                    <div
+                      className="h-2.5 bg-[#0F4A31] rounded-full transition-all duration-300"
+                      style={{ width: `${d.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            <section className="bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-2.5">
+              <h2 className="m-0 text-[18px] font-bold text-[#0F4A31]">
+                Modo prueba
+              </h2>
+              <p className="m-0 text-[13px] text-[#5B6159]">
+                Genera 50 participantes aleatorios y 100 votos (50 por categoría) para probar la búsqueda y el recuento en directo.
+              </p>
+              <button
+                type="button"
+                disabled={seedingTest}
+                onClick={handleSeedTest}
+                className="h-11 rounded-[12px] border-2 border-[#0F4A31] bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer disabled:opacity-50"
+              >
+                {seedingTest ? 'Generando datos…' : 'Generar 50 participantes y 100 votos'}
+              </button>
+            </section>
+
+            <section className="bg-[#FFFDF8] border border-[#E3B3BB] rounded-[18px] p-5 flex flex-col gap-2.5">
+              <h2 className="m-0 text-[18px] font-bold text-[#C62828]">
+                Zona de peligro
+              </h2>
+              {!confirmClearVotes ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={votes.length === 0}
+                    onClick={() => {
+                      setConfirmResetAll(false);
+                      setConfirmClearVotes(true);
+                    }}
+                    className="h-11 rounded-[12px] border-2 border-[#C62828] bg-white text-[#C62828] font-bold text-[14px] cursor-pointer disabled:opacity-50"
+                  >
+                    Borrar todos los votos ({votes.length})
+                  </button>
+                  <span className="text-[13px] text-[#5B6159]">
+                    Pide confirmación. Útil para pruebas antes del día.
+                  </span>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-semibold text-[#C62828]">
+                    ¿Seguro? Se borrarán los {votes.length} votos emitidos.
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={clearingVotes}
+                      onClick={handleClearVotes}
+                      className="flex-1 h-10 rounded-[10px] border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                    >
+                      {clearingVotes ? 'Borrando…' : 'Sí, borrar todo'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearVotes(false)}
+                      className="flex-1 h-10 rounded-[10px] border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!confirmResetAll ? (
+                <button
+                  type="button"
+                  disabled={participants.length === 0 && votes.length === 0}
+                  onClick={() => {
+                    setConfirmClearVotes(false);
+                    setConfirmResetAll(true);
+                  }}
+                  className="h-11 mt-1 rounded-[12px] border border-[#E3B3BB] bg-white text-[#C62828] font-semibold text-[13px] cursor-pointer disabled:opacity-50"
+                >
+                  Reiniciar concurso (participantes y votos)
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2 pt-2 border-t border-[#F0EADC]">
+                  <span className="text-[13px] font-semibold text-[#C62828]">
+                    ¿Borrar los {participants.length} participantes y {votes.length} votos?
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={resettingAll}
+                      onClick={handleResetAll}
+                      className="flex-1 h-10 rounded-[10px] border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                    >
+                      {resettingAll ? 'Reiniciando…' : 'Sí, reiniciar'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetAll(false)}
+                      className="flex-1 h-10 rounded-[10px] border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}

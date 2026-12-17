@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'manuel.arias.rodil@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNumId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 3 && id.matches('^(0|[1-9][0-9]{0,2})$');
+    }
+
+    function isValidKeyId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 160 && id.matches('^[a-z0-9_\\-|]+$');
+    }
+
+    function isValidVoteId(id) {
+      return id is string && id.size() >= 14 && id.size() <= 90 && id.matches('^[a-zA-Z0-9\\-]+_(jersey|comp)$');
+    }
+
+    function isValidDepartment(dept) {
+      return dept is string && dept in ['Transporte', 'Control de Stock', 'Tech', 'Aduanas'];
+    }
+
+    function isRegistrationOpen() {
+      return exists(/databases/$(database)/documents/settings/main) &&
+        get(/databases/$(database)/documents/settings/main).data.registrationOpen == true;
+    }
+
+    function isVotingOpen() {
+      return exists(/databases/$(database)/documents/settings/main) &&
+        get(/databases/$(database)/documents/settings/main).data.votingOpen == true;
+    }
+
+    function isResultsPublic() {
+      return exists(/databases/$(database)/documents/settings/main) &&
+        get(/databases/$(database)/documents/settings/main).data.resultsPublic == true;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'updatedAt']) &&
+        data.keys().hasOnly(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'updatedAt']) &&
+        data.registrationOpen is bool &&
+        data.votingOpen is bool &&
+        data.resultsRevealed is bool &&
+        data.resultsPublic is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResultsSummary(data) {
+      return data.keys().hasAll(['jerseySeq', 'compSeq', 'participants', 'updatedAt']) &&
+        data.keys().hasOnly(['jerseySeq', 'compSeq', 'participants', 'updatedAt']) &&
+        data.jerseySeq is list &&
+        data.jerseySeq.size() <= 600 &&
+        (data.jerseySeq.size() == 0 || (data.jerseySeq[0] is int && data.jerseySeq[0] >= 0 && data.jerseySeq[0] <= 300)) &&
+        data.compSeq is list &&
+        data.compSeq.size() <= 600 &&
+        (data.compSeq.size() == 0 || (data.compSeq[0] is int && data.compSeq[0] >= 0 && data.compSeq[0] <= 300)) &&
+        data.participants is map &&
+        data.participants.size() <= 305 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMetaRegistration(data) {
+      return data.keys().hasAll(['taken', 'updatedAt']) &&
+        data.keys().hasOnly(['taken', 'updatedAt']) &&
+        data.taken is list &&
+        data.taken.size() <= 301 &&
+        (data.taken.size() == 0 || (data.taken[0] is int && data.taken[0] >= 0 && data.taken[0] <= 300)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data, numberId) {
+      return data.keys().hasAll(['number', 'name', 'nameNormalized', 'searchPrefixes', 'department', 'keyId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['number', 'name', 'nameNormalized', 'searchPrefixes', 'department', 'keyId', 'createdAt', 'updatedAt']) &&
+        data.number is int &&
+        data.number >= 0 &&
+        data.number <= 300 &&
+        string(data.number) == numberId &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 100 &&
+        data.nameNormalized is string &&
+        data.nameNormalized.size() >= 2 &&
+        data.nameNormalized.size() <= 100 &&
+        data.searchPrefixes is list &&
+        data.searchPrefixes.size() >= 1 &&
+        data.searchPrefixes.size() <= 80 &&
+        data.searchPrefixes[0] is string &&
+        data.searchPrefixes[0].size() <= 100 &&
+        isValidDepartment(data.department) &&
+        isValidKeyId(data.keyId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidParticipantKey(data) {
+      return data.keys().hasAll(['number', 'nameNormalized', 'department', 'createdAt']) &&
+        data.keys().hasOnly(['number', 'nameNormalized', 'department', 'createdAt']) &&
+        data.number is int &&
+        data.number >= 0 &&
+        data.number <= 300 &&
+        data.nameNormalized is string &&
+        data.nameNormalized.size() >= 2 &&
+        data.nameNormalized.size() <= 100 &&
+        isValidDepartment(data.department) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVote(data, voteId) {
+      return data.keys().hasAll(['deviceId', 'category', 'targetNumber', 'createdAt']) &&
+        data.keys().hasOnly(['deviceId', 'category', 'targetNumber', 'createdAt']) &&
+        data.deviceId is string &&
+        data.deviceId.size() >= 8 &&
+        data.deviceId.size() <= 80 &&
+        data.deviceId.matches('^[a-zA-Z0-9\\-]+$') &&
+        data.category is string &&
+        data.category in ['jersey', 'comp'] &&
+        (data.deviceId + '_' + data.category) == voteId &&
+        data.targetNumber is int &&
+        data.targetNumber >= 0 &&
+        data.targetNumber <= 300 &&
+        data.createdAt is timestamp;
+    }
+
+    function pairedVoteId(deviceId, category) {
+      return deviceId + '_' + (category == 'jersey' ? 'comp' : 'jersey');
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'main' &&
+        isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'main' &&
+        isValidSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['registrationOpen', 'votingOpen', 'resultsRevealed', 'resultsPublic', 'updatedAt']) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /meta/{metaId} {
+      allow get: if isValidId(metaId) && metaId == 'registration';
+      allow list: if false;
+      allow create: if isValidId(metaId) &&
+        metaId == 'registration' &&
+        isValidMetaRegistration(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isRegistrationOpen());
+      allow update: if isValidId(metaId) &&
+        metaId == 'registration' &&
+        isValidMetaRegistration(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['taken', 'updatedAt']) &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isRegistrationOpen() &&
+            incoming().taken.size() == existing().taken.size() + 1 &&
+            incoming().taken.hasAll(existing().taken)
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /participants/{numberId} {
+      allow get: if isValidNumId(numberId);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 30);
+      allow create: if isValidNumId(numberId) &&
+        isValidParticipant(incoming(), numberId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isRegistrationOpen() && incoming().number >= 1 && incoming().number <= 300)) &&
+        existsAfter(/databases/$(database)/documents/participantKeys/$(incoming().keyId)) &&
+        getAfter(/databases/$(database)/documents/participantKeys/$(incoming().keyId)).data.number == incoming().number &&
+        getAfter(/databases/$(database)/documents/participantKeys/$(incoming().keyId)).data.department == incoming().department;
+      allow update: if isAdmin() &&
+        isValidNumId(numberId) &&
+        isValidParticipant(incoming(), numberId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['number', 'name', 'nameNormalized', 'searchPrefixes', 'department', 'keyId', 'updatedAt']);
+      allow delete: if isAdmin() && isValidNumId(numberId);
+    }
+
+    match /participantKeys/{keyId} {
+      allow get: if isValidKeyId(keyId);
+      allow list: if isAdmin();
+      allow create: if isValidKeyId(keyId) &&
+        isValidParticipantKey(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || isRegistrationOpen()) &&
+        existsAfter(/databases/$(database)/documents/participants/$(string(incoming().number))) &&
+        getAfter(/databases/$(database)/documents/participants/$(string(incoming().number))).data.keyId == keyId;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidKeyId(keyId);
+    }
+
+    match /votes/{voteId} {
+      allow get: if isAdmin() && isValidVoteId(voteId);
+      allow list: if isAdmin();
+      allow create: if isValidVoteId(voteId) &&
+        isValidVote(incoming(), voteId) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || isVotingOpen()) &&
+        existsAfter(/databases/$(database)/documents/votes/$(pairedVoteId(incoming().deviceId, incoming().category)));
+      allow update: if isAdmin() &&
+        isValidVoteId(voteId) &&
+        isValidVote(incoming(), voteId) &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().category == existing().category &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['targetNumber']);
+      allow delete: if isAdmin() && isValidVoteId(voteId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /results/{resultId} {
+      allow get: if isValidId(resultId) && resultId == 'summary' && (isAdmin() || isResultsPublic());
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        isValidId(resultId) &&
+        resultId == 'summary' &&
+        isValidResultsSummary(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(resultId) && resultId == 'summary';
+    }
+  }
+}

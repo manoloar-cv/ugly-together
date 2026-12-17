@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "Settings": {
+      "title": "Settings",
+      "description": "Global contest phase switches controlling registration, voting, and live results reveal.",
+      "type": "object",
+      "properties": {
+        "registrationOpen": {
+          "type": "boolean",
+          "description": "Whether public registration is currently open."
+        },
+        "votingOpen": {
+          "type": "boolean",
+          "description": "Whether public voting is currently open."
+        },
+        "resultsRevealed": {
+          "type": "boolean",
+          "description": "Whether results are revealed on the projector screen."
+        },
+        "resultsPublic": {
+          "type": "boolean",
+          "description": "Whether results are unlocked for everyone without password or single-screen lock."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": ["registrationOpen", "votingOpen", "resultsRevealed", "resultsPublic", "updatedAt"]
+    },
+    "MetaRegistration": {
+      "title": "MetaRegistration",
+      "description": "Tracks taken participant numbers from 1 to 300 without exposing participant identities.",
+      "type": "object",
+      "properties": {
+        "taken": {
+          "type": "array",
+          "description": "List of assigned participant numbers (integers between 0 and 300)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last counter update."
+        }
+      },
+      "required": ["taken", "updatedAt"]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Registered contest participant assigned a post-it number.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "description": "Assigned post-it number (0-300)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Display name and surname."
+        },
+        "nameNormalized": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Lowercase accent-stripped normalized name for alphabetical ordering and deduplication."
+        },
+        "searchPrefixes": {
+          "type": "array",
+          "description": "Normalized prefix tokens (>= 2 characters) for non-biased search."
+        },
+        "department": {
+          "type": "string",
+          "enum": ["Transporte", "Control de Stock", "Tech", "Aduanas"],
+          "description": "Participant department."
+        },
+        "keyId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9_\\-|]+$",
+          "description": "Reference key ID in participantKeys collection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": ["number", "name", "nameNormalized", "searchPrefixes", "department", "keyId", "createdAt", "updatedAt"]
+    },
+    "ParticipantKey": {
+      "title": "ParticipantKey",
+      "description": "Uniqueness lock ensuring no duplicate normalized name within the same department.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "description": "Associated participant number."
+        },
+        "nameNormalized": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Normalized participant name."
+        },
+        "department": {
+          "type": "string",
+          "enum": ["Transporte", "Control de Stock", "Tech", "Aduanas"],
+          "description": "Participant department."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when lock was created."
+        }
+      },
+      "required": ["number", "nameNormalized", "department", "createdAt"]
+    },
+    "Vote": {
+      "title": "Vote",
+      "description": "Single vote cast by a device for one contest category.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "Client device UUID stored in localStorage."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["jersey", "comp"],
+          "description": "Contest category identifier."
+        },
+        "targetNumber": {
+          "type": "integer",
+          "description": "Voted post-it number (0-300)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp preserving chronological voting order."
+        }
+      },
+      "required": ["deviceId", "category", "targetNumber", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized admin user record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Admin email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "ResultsSummary": {
+      "title": "ResultsSummary",
+      "description": "Published ordered vote sequences and participant lookup map for /recuento.",
+      "type": "object",
+      "properties": {
+        "jerseySeq": {
+          "type": "array",
+          "description": "Chronological target numbers for Mejor ugly sweater."
+        },
+        "compSeq": {
+          "type": "array",
+          "description": "Chronological target numbers for Mejor complemento."
+        },
+        "participants": {
+          "type": "object",
+          "description": "Map of number string to { name, department }."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last summary sync."
+        }
+      },
+      "required": ["jerseySeq", "compSeq", "participants", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Settings" },
+      "description": "Contest phase settings (document id: main)."
+    },
+    "/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/MetaRegistration" },
+      "description": "Number allocation metadata (document id: registration)."
+    },
+    "/participants/{numberId}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Registered participants keyed by post-it number string."
+    },
+    "/participantKeys/{keyId}": {
+      "schema": { "$ref": "#/entities/ParticipantKey" },
+      "description": "Normalized name + department uniqueness keys."
+    },
+    "/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/Vote" },
+      "description": "Cast votes keyed by deviceId_category; unreadable by non-admin clients."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Admin privilege lookup documents."
+    },
+    "/results/{resultId}": {
+      "schema": { "$ref": "#/entities/ResultsSummary" },
+      "description": "Published results summary (document id: summary), readable publicly when resultsPublic is true."
+    }
+  }
+}

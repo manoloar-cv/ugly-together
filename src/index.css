@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: #F6ECDC;
+    color: #1B1B1B;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid #E9B43A;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: 'League Spartan', sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.font-display-num {
+  font-family: 'League Spartan', sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-subtitle {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 600;
+}
+
+.recuento-row {
+  transition: transform 0.4s ease, opacity 0.3s ease, background-color 0.25s ease;
+}
+
+.recuento-bar {
+  transition: width 0.3s ease;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(680deg);
+    opacity: 0.9;
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -8%;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recuento-row,
+  .recuento-bar {
+    transition: none;
+  }
+  .confetti-piece {
+    display: none;
+    animation: none;
+  }
+}

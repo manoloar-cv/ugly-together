@@ -1,0 +1,6 @@
+{
+  "name": "Ugly Sweater Day",
+  "description": "Concurso navideño Ugly Sweater Day: inscripción, votación por categorías, panel de administración y recuento en directo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
