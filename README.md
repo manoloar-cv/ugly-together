@@ -14,7 +14,7 @@ Como la aplicación incluye un servidor Node (`server.ts`) para validar la contr
 1. Crea una cuenta en [render.com](https://render.com) y pulsa **New → Web Service**.
 2. Conecta tu repositorio de GitHub.
 3. Configura los comandos:
-   - **Build Command:** `npm install && npm run build`
+   - **Build Command:** `npm install --include=dev && npm run build`
    - **Start Command:** `npm start`
 4. En **Environment Variables**, añade:
    - `NODE_ENV` = `production`
