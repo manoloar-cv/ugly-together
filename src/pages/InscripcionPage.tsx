@@ -99,46 +99,46 @@ export function InscripcionPage({
   const firstName = (assigned?.name || name).trim().split(' ')[0] || 'listo';
 
   return (
-    <div className="min-h-screen bg-[#F6ECDC] text-[#1B1B1B] flex flex-col">
-      <KnitBanner />
+    <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex flex-col">
+      <KnitBanner dark />
 
       <main className="flex-1 w-full max-w-[440px] mx-auto px-6 pt-6 pb-8 flex flex-col gap-5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="min-h-[44px] px-3 -ml-3 rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer hover:bg-[#0F4A31]/5"
+            className="min-h-[40px] px-2 -ml-2 rounded-none text-sm font-medium text-[#F6ECDC]/80 bg-transparent border-0 cursor-pointer hover:text-[#F6ECDC]"
           >
             ← Portada
           </button>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#C62828]">
+          <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#E9B43A]">
             Inscripción
           </span>
-          <h1 className="font-display text-[36px] leading-[1.03] text-[#0F4A31] m-0">
+          <h1 className="font-display text-[36px] leading-[1.03] text-[#F6ECDC] m-0">
             UGLY SWEATER DAY
           </h1>
-          <p className="text-[14px] leading-[1.45] text-[#5B6159] m-0">
+          <p className="text-[14px] leading-[1.45] text-[#F6ECDC]/75 m-0">
             Una inscripción vale para las dos categorías.
           </p>
         </div>
 
         {loadingSettings ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[18px] p-6 text-[15px] text-[#5B6159]">
+          <div className="bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 text-[15px] text-[#F6ECDC]/80">
             Comprobando estado de la inscripción…
           </div>
         ) : !settings.registrationOpen && step === 'form' ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 flex flex-col gap-4">
-            <h2 className="font-display text-2xl text-[#0F4A31] m-0">Inscripción cerrada</h2>
-            <p className="text-[15px] leading-[1.45] text-[#5B6159] m-0">
+          <div className="bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 flex flex-col gap-4">
+            <h2 className="font-display text-2xl text-[#F6ECDC] m-0">Inscripción cerrada</h2>
+            <p className="text-[14px] leading-[1.45] text-[#F6ECDC]/75 m-0">
               El registro no está abierto ahora mismo.
             </p>
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-12 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-base cursor-pointer"
+              className="h-11 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-sm cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
             >
               Volver a portada
             </button>
@@ -160,14 +160,14 @@ export function InscripcionPage({
                 }}
                 placeholder="Ej. Laura Martín"
                 autoComplete="off"
-                className="h-[52px] border-2 border-[#0F4A31] rounded-[12px] px-[14px] text-[17px] bg-[#FFFDF8] text-[#1B1B1B] box-border"
+                className="h-[48px] border border-[#F6ECDC]/35 rounded-none px-[14px] text-[16px] bg-[#FFFDF8] text-[#1B1B1B] box-border"
               />
               {dupError ? (
-                <span role="alert" className="text-[13px] font-semibold text-[#C62828]">
+                <span role="alert" className="text-[13px] font-semibold text-[#E9B43A]">
                   Ya hay alguien inscrito con este nombre en {dept}. Si no eres tú, añade tu segundo apellido.
                 </span>
               ) : (
-                <span className="text-[13px] leading-[1.4] text-[#5B6159]">
+                <span className="text-[13px] leading-[1.4] text-[#F6ECDC]/65">
                   No se puede repetir nombre dentro del mismo departamento.
                 </span>
               )}
@@ -189,10 +189,10 @@ export function InscripcionPage({
                         setSubmitError('');
                       }}
                       aria-pressed={selected}
-                      className={`min-h-[52px] rounded-none border-2 border-[#0F4A31] font-semibold text-[15px] cursor-pointer py-[6px] px-2 transition-colors ${
+                      className={`min-h-[46px] rounded-none border font-medium text-[14px] cursor-pointer py-1.5 px-2 transition-colors ${
                         selected
-                          ? 'bg-[#0F4A31] text-white'
-                          : 'bg-[#FFFDF8] text-[#0F4A31]'
+                          ? 'bg-[#FFFDF8] text-[#124432] border-[#FFFDF8] font-semibold'
+                          : 'bg-transparent text-[#F6ECDC] border-[#F6ECDC]/30 hover:border-[#F6ECDC]/60'
                       }`}
                     >
                       {d}
@@ -205,7 +205,7 @@ export function InscripcionPage({
             {submitError && (
               <div
                 role="alert"
-                className="bg-[#FFFDF8] border-2 border-[#C62828] rounded-none px-4 py-3 text-[14px] font-semibold text-[#C62828]"
+                className="bg-[#FFFDF8] border border-[#C62828] rounded-none px-4 py-3 text-[14px] font-semibold text-[#C62828]"
               >
                 {submitError}
               </div>
@@ -214,10 +214,10 @@ export function InscripcionPage({
             <button
               type="submit"
               disabled={!valid}
-              className={`h-[56px] border-0 rounded-none text-white font-bold text-[17px] transition-colors ${
+              className={`h-[48px] border-0 rounded-none font-semibold text-[15px] tracking-wide transition-colors ${
                 valid
-                  ? 'bg-[#C62828] cursor-pointer hover:brightness-95'
-                  : 'bg-[#9AA39A] cursor-not-allowed'
+                  ? 'bg-[#C62828] text-white cursor-pointer hover:brightness-110'
+                  : 'bg-[#FFFDF8]/15 text-[#F6ECDC]/45 cursor-not-allowed'
               }`}
             >
               {submitting ? 'Asignando número…' : 'Inscribirme'}
@@ -225,11 +225,11 @@ export function InscripcionPage({
           </form>
         ) : (
           <div className="flex flex-col items-center gap-[22px] text-center pt-1">
-            <p className="m-0 text-[17px] font-semibold">
+            <p className="m-0 text-[17px] font-semibold text-[#F6ECDC]">
               ¡Listo, {firstName}! Tu número:
             </p>
             <div
-              className="w-[210px] h-[210px] bg-[#E9B43A] shadow-[0_12px_24px_rgba(0,0,0,0.18)] -rotate-3 flex flex-col items-center justify-center gap-0.5 select-none"
+              className="w-[210px] h-[210px] bg-[#E9B43A] shadow-[0_12px_24px_rgba(0,0,0,0.25)] -rotate-3 flex flex-col items-center justify-center gap-0.5 select-none"
             >
               <span className="font-display-num text-[116px] leading-none text-[#1B1B1B]">
                 {assigned?.number}
@@ -238,13 +238,13 @@ export function InscripcionPage({
                 {assigned?.department}
               </span>
             </div>
-            <p className="m-0 text-[14px] leading-[1.45] text-[#5B6159] max-w-[300px]">
+            <p className="m-0 text-[14px] leading-[1.45] text-[#F6ECDC]/80 max-w-[300px]">
               Anótalo en tu post-it para que puedan votarte.
             </p>
             <button
               type="button"
               onClick={resetForm}
-              className="h-[52px] w-full border-2 border-[#0F4A31] rounded-none bg-transparent text-[#0F4A31] font-semibold text-[16px] cursor-pointer"
+              className="h-[46px] w-full border border-[#F6ECDC]/35 rounded-none bg-transparent text-[#F6ECDC] font-medium text-[15px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
             >
               Nueva inscripción
             </button>

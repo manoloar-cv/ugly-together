@@ -30,7 +30,7 @@ const CONFETTI_PIECES = Array.from({ length: 36 }, (_, i) => ({
   left: `${(i * 19 + 7) % 98}%`,
   delay: `${((i * 13) % 30) / 10}s`,
   duration: `${2.6 + ((i * 7) % 18) / 10}s`,
-  color: ['#C62828', '#0F4A31', '#FFFDF8', '#E5403A', '#1B1B1B'][i % 5],
+  color: ['#C62828', '#124432', '#FFFDF8', '#E5403A', '#1B1B1B'][i % 5],
   size: `${10 + (i % 4) * 4}px`,
 }));
 
@@ -163,7 +163,7 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
 
   if (loadingSettings || (!settings.resultsPublic && checkingServer)) {
     return (
-      <div className="min-h-screen bg-[#0F4A31] text-[#F6ECDC] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex items-center justify-center p-6">
         <p className="text-base font-medium">Comprobando acceso…</p>
       </div>
     );
@@ -173,17 +173,17 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
   if (!settings.resultsPublic) {
     if (!serverAuthed) {
       return (
-        <div className="min-h-screen bg-[#0F4A31] flex items-center justify-center p-6 box-border">
+        <div className="min-h-screen bg-[#124432] flex items-center justify-center p-6 box-border">
           <form
             onSubmit={handlePasswordSubmit}
-            className="w-full max-w-[400px] bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[20px] p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-xl"
+            className="w-full max-w-[400px] bg-[#FFFDF8] rounded-none p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-lg"
           >
-            <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="10" width="14" height="10" rx="2" stroke="#0F4A31" strokeWidth="2" fill="none" />
-              <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#0F4A31" strokeWidth="2" fill="none" />
+            <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2" stroke="#124432" strokeWidth="2" fill="none" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#124432" strokeWidth="2" fill="none" />
             </svg>
             <div className="flex flex-col gap-1">
-              <h1 className="font-display text-[28px] text-[#0F4A31] m-0 leading-none">
+              <h1 className="font-display text-[28px] text-[#124432] m-0 leading-none">
                 RECUENTO
               </h1>
               <p className="m-0 text-[13.5px] text-[#5B6159]">
@@ -198,7 +198,7 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
             )}
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="recuento-pwd" className="text-[15px] font-semibold">
+              <label htmlFor="recuento-pwd" className="text-[14.5px] font-semibold">
                 {passwordConfigured ? 'Contraseña' : 'Nueva contraseña'}
               </label>
               <input
@@ -210,7 +210,7 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
                   setPwdError('');
                 }}
                 autoComplete="current-password"
-                className="h-[50px] border-2 border-[#0F4A31] rounded-[12px] px-[14px] text-[17px] bg-white box-border"
+                className="h-[46px] border border-[#124432]/35 rounded-none px-[14px] text-[16px] bg-white box-border"
               />
             </div>
 
@@ -223,7 +223,7 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
             <button
               type="submit"
               disabled={submittingPwd || pwd.length === 0}
-              className="h-[52px] border-0 rounded-none bg-[#C62828] text-white font-bold text-[16px] cursor-pointer disabled:opacity-60"
+              className="h-[46px] border-0 rounded-none bg-[#C62828] text-white font-semibold text-[15px] cursor-pointer disabled:opacity-60 hover:brightness-110 transition-colors"
             >
               {submittingPwd
                 ? 'Verificando…'
@@ -235,7 +235,7 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="min-h-[44px] rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer"
+              className="min-h-[40px] rounded-none text-sm font-medium text-[#124432]/75 hover:text-[#124432] bg-transparent border-0 cursor-pointer"
             >
               Volver a portada
             </button>
@@ -246,7 +246,7 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
 
     if (lockState === 'claiming' || lockState === 'idle') {
       return (
-        <div className="min-h-screen bg-[#0F4A31] text-[#F6ECDC] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex items-center justify-center p-6">
           <p className="text-base font-medium">Conectando…</p>
         </div>
       );
@@ -254,9 +254,9 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
 
     if (lockState === 'conflict' || lockState === 'revoked') {
       return (
-        <div className="min-h-screen bg-[#0F4A31] flex items-center justify-center p-6 box-border">
-          <div className="w-full max-w-[440px] bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[20px] p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-xl">
-            <h1 className="font-display text-[28px] text-[#0F4A31] m-0 leading-none">
+        <div className="min-h-screen bg-[#124432] flex items-center justify-center p-6 box-border">
+          <div className="w-full max-w-[440px] bg-[#FFFDF8] rounded-none p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-lg">
+            <h1 className="font-display text-[28px] text-[#124432] m-0 leading-none">
               {lockState === 'revoked' ? 'SESIÓN MOVIDA' : 'RECUENTO ACTIVO'}
             </h1>
             <p className="m-0 text-[15px] leading-relaxed text-[#5B6159]">
@@ -265,14 +265,14 @@ export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPa
             <button
               type="button"
               onClick={handleTakeOver}
-              className="h-[52px] border-0 rounded-none bg-[#C62828] text-white font-bold text-[16px] cursor-pointer"
+              className="h-[46px] border-0 rounded-none bg-[#C62828] text-white font-semibold text-[15px] cursor-pointer hover:brightness-110 transition-colors"
             >
               {lockState === 'revoked' ? 'Recuperar aquí' : 'Abrir aquí en su lugar'}
             </button>
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-[46px] rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+              className="h-[42px] rounded-none border border-[#124432]/30 bg-transparent text-[#124432] font-medium text-[14px] cursor-pointer hover:bg-[#124432]/5"
             >
               Volver a portada
             </button>
@@ -600,28 +600,28 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
   if (!isRevealed) {
     return (
       <div
-        className={`h-screen w-screen overflow-hidden bg-[#0F4A31] text-[#F6ECDC] flex flex-col ${
+        className={`h-screen w-screen overflow-hidden bg-[#124432] text-[#F6ECDC] flex flex-col ${
           controlsVisible ? '' : 'cursor-none'
         }`}
       >
         <KnitBanner dark />
 
         <div
-          className={`fixed top-14 right-6 z-30 flex items-center gap-3 transition-opacity duration-300 ${
+          className={`fixed top-14 right-6 z-30 flex items-center gap-2.5 transition-opacity duration-300 ${
             controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         >
           <button
             type="button"
             onClick={() => navigate('/admin')}
-            className="h-11 px-4 rounded-none border-2 border-[#F6ECDC]/60 bg-[#093221]/90 text-[#F6ECDC] font-semibold text-sm cursor-pointer"
+            className="h-10 px-3.5 rounded-none border border-[#F6ECDC]/35 bg-[#0D3526]/90 text-[#F6ECDC] font-medium text-[13.5px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
           >
             Panel admin
           </button>
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="h-11 px-4 rounded-none border-2 border-[#F6ECDC]/60 bg-[#093221]/90 text-[#F6ECDC] font-semibold text-sm cursor-pointer"
+            className="h-10 px-3.5 rounded-none border border-[#F6ECDC]/35 bg-[#0D3526]/90 text-[#F6ECDC] font-medium text-[13.5px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
           >
             {isFullscreen ? 'Salir pantalla completa' : 'Pantalla completa'}
           </button>
@@ -634,7 +634,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
           <h1 className="font-display text-[64px] lg:text-[104px] leading-none text-[#F6ECDC] m-0">
             RECUENTO EN BREVE
           </h1>
-          <p className="font-subtitle text-[24px] lg:text-[30px] text-[#C9D8CC] m-0 max-w-3xl">
+          <p className="font-subtitle text-[24px] lg:text-[30px] text-[#F6ECDC]/75 m-0 max-w-3xl">
             Resultados disponibles al cerrar la votación.
           </p>
         </main>
@@ -644,7 +644,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
 
   return (
     <div
-      className={`min-h-screen lg:h-screen w-screen overflow-x-hidden lg:overflow-hidden bg-[#0F4A31] text-[#F6ECDC] flex flex-col relative ${
+      className={`min-h-screen lg:h-screen w-screen overflow-x-hidden lg:overflow-hidden bg-[#124432] text-[#F6ECDC] flex flex-col relative ${
         controlsVisible ? '' : 'lg:cursor-none'
       }`}
     >
@@ -674,7 +674,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
           </div>
 
           <div className="relative z-10 flex flex-col items-center gap-5 max-w-5xl">
-            <div className="w-20 h-20 rounded-2xl bg-[#0F4A31] text-[#E9B43A] flex items-center justify-center shadow-lg">
+            <div className="w-20 h-20 rounded-none bg-[#124432] text-[#E9B43A] flex items-center justify-center shadow-lg">
               <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8"
@@ -686,16 +686,16 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
               </svg>
             </div>
 
-            <span className="font-subtitle text-[24px] lg:text-[36px] uppercase tracking-wider text-[#0F4A31]">
+            <span className="font-subtitle text-[24px] lg:text-[36px] uppercase tracking-wider text-[#124432]">
               GANA {catMeta.title}
             </span>
 
             <div className="flex items-center justify-center gap-6 flex-wrap">
-              <span className="min-w-[104px] h-[104px] lg:min-w-[116px] lg:h-[116px] px-5 bg-[#FFFDF8] text-[#0F4A31] border-4 border-[#0F4A31] shadow-xl flex items-center justify-center font-display-num text-[54px] lg:text-[64px] leading-none -rotate-3">
+              <span className="min-w-[104px] h-[104px] lg:min-w-[116px] lg:h-[116px] px-5 bg-[#FFFDF8] text-[#124432] border-2 border-[#124432] shadow-lg flex items-center justify-center font-display-num text-[54px] lg:text-[64px] leading-none -rotate-3">
                 #{winnerId}
               </span>
               <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-                <h2 className="font-display text-[44px] lg:text-[84px] leading-[0.95] text-[#0F4A31] m-0">
+                <h2 className="font-display text-[44px] lg:text-[84px] leading-[0.95] text-[#124432] m-0">
                   {winnerInfo.name}
                 </h2>
                 <span className="font-subtitle text-[22px] lg:text-[34px] text-[#1B1B1B] mt-2">
@@ -706,28 +706,28 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
           </div>
 
           <div
-            className={`relative z-10 mt-10 flex flex-wrap items-center justify-center gap-3 transition-opacity duration-300 ${
+            className={`relative z-10 mt-10 flex flex-wrap items-center justify-center gap-2.5 transition-opacity duration-300 ${
               controlsVisible ? 'opacity-100' : 'lg:opacity-0 lg:pointer-events-none'
             }`}
           >
             <button
               type="button"
               onClick={() => setShowBoardAfterWin(true)}
-              className="h-12 px-6 rounded-none border-2 border-[#0F4A31] bg-[#FFFDF8] text-[#0F4A31] font-bold text-base cursor-pointer"
+              className="h-11 px-5 rounded-none border-0 bg-[#FFFDF8] text-[#124432] font-semibold text-[14.5px] cursor-pointer hover:bg-[#F6ECDC] transition-colors"
             >
               Ver Top 8
             </button>
             <button
               type="button"
               onClick={() => switchCategory(cat === 'jersey' ? 'comp' : 'jersey')}
-              className="h-12 px-6 rounded-none border-0 bg-[#C62828] text-white font-bold text-base cursor-pointer"
+              className="h-11 px-5 rounded-none border-0 bg-[#C62828] text-white font-semibold text-[14.5px] cursor-pointer hover:brightness-110 transition-colors"
             >
               Ir a {cat === 'jersey' ? 'Mejor complemento' : 'Mejor ugly sweater'}
             </button>
             <button
               type="button"
               onClick={restart}
-              className="h-12 px-5 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-bold text-base cursor-pointer"
+              className="h-11 px-4 rounded-none border border-[#124432]/45 bg-transparent text-[#124432] font-semibold text-[14.5px] cursor-pointer hover:bg-[#124432]/10 transition-colors"
             >
               Reiniciar
             </button>
@@ -744,11 +744,11 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
           </div>
 
           <div
-            className={`flex flex-wrap items-center gap-2.5 shrink-0 transition-opacity duration-300 ${
+            className={`flex flex-wrap items-center gap-2 shrink-0 transition-opacity duration-300 ${
               controlsVisible ? 'opacity-100' : 'lg:opacity-0 lg:pointer-events-none'
             }`}
           >
-            <div className="flex gap-1.5 bg-[#093221] p-1.5 rounded-none">
+            <div className="flex gap-1 bg-[#0D3526] border border-[#F6ECDC]/15 p-1 rounded-none">
               {CATEGORIES.map((c, idx) => {
                 const active = c.key === cat;
                 return (
@@ -757,10 +757,10 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                     type="button"
                     aria-pressed={active}
                     onClick={() => switchCategory(c.key)}
-                    className={`h-10 sm:h-11 px-3 sm:px-4 rounded-none border-0 font-bold text-[13px] sm:text-[15px] cursor-pointer whitespace-nowrap ${
+                    className={`h-9 px-3 sm:px-3.5 rounded-none border-0 font-semibold text-[13px] sm:text-[14px] cursor-pointer whitespace-nowrap transition-colors ${
                       active
-                        ? 'bg-[#F6ECDC] text-[#0F4A31]'
-                        : 'bg-transparent text-[#F6ECDC]'
+                        ? 'bg-[#FFFDF8] text-[#124432]'
+                        : 'bg-transparent text-[#F6ECDC]/80 hover:text-[#F6ECDC]'
                     }`}
                   >
                     {idx + 1} · {c.shortTitle}
@@ -772,7 +772,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="hidden sm:inline-flex items-center h-11 px-4 rounded-none border-2 border-[#F6ECDC]/60 bg-[#093221] text-[#F6ECDC] font-semibold text-sm cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center h-10 px-3.5 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-[13.5px] cursor-pointer whitespace-nowrap hover:bg-[#F6ECDC]/10 transition-colors"
             >
               {isFullscreen ? 'Salir pantalla completa' : 'Pantalla completa'}
             </button>
@@ -780,7 +780,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
             <button
               type="button"
               onClick={() => navigate(isPublicMode ? '/' : '/admin')}
-              className="h-10 sm:h-11 px-4 rounded-none border-2 border-[#F6ECDC]/40 bg-transparent text-[#F6ECDC] font-semibold text-sm cursor-pointer whitespace-nowrap"
+              className="h-10 px-3.5 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-[13.5px] cursor-pointer whitespace-nowrap hover:bg-[#F6ECDC]/10 transition-colors"
             >
               {isPublicMode ? 'Portada' : 'Admin'}
             </button>
@@ -791,7 +791,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
           {/* Left Column: Counter, Last Vote, Controls */}
           <div className="w-full lg:w-[340px] xl:w-[410px] shrink-0 flex flex-col gap-4 justify-between">
             <div className="flex flex-col gap-4">
-              <div className="bg-[#093221] rounded-[20px] p-5 flex flex-col gap-2.5">
+              <div className="bg-[#0D3526] border border-[#F6ECDC]/15 rounded-none p-5 flex flex-col gap-2.5">
                 <span className="font-subtitle text-[18px] text-[#E9B43A]">
                   {catMeta.title}
                 </span>
@@ -799,29 +799,29 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                   <span className="font-display-num text-[64px] lg:text-[76px] xl:text-[96px] leading-none text-[#F6ECDC]">
                     {n}
                   </span>
-                  <span className="text-[20px] xl:text-[26px] text-[#C9D8CC] font-semibold">
+                  <span className="text-[20px] xl:text-[26px] text-[#F6ECDC]/75 font-semibold">
                     de {total} votos
                   </span>
                 </div>
                 <span className="text-[18px] font-semibold text-[#F6ECDC]">
                   Voto {n} de {total}
                 </span>
-                <div className="h-3.5 bg-[#1D6145] rounded-full overflow-hidden">
+                <div className="h-3 bg-[#1A5840] rounded-none overflow-hidden">
                   <div
-                    className="recuento-bar h-3.5 bg-[#E9B43A] rounded-full"
+                    className="recuento-bar h-3 bg-[#E9B43A] rounded-none"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
               </div>
 
-              <div className="bg-[#093221] rounded-[20px] p-5 flex items-center gap-4 min-h-[116px] box-border">
+              <div className="bg-[#0D3526] border border-[#F6ECDC]/15 rounded-none p-5 flex items-center gap-4 min-h-[116px] box-border">
                 {lastVoteNum !== null ? (
                   <>
                     <span className="w-[74px] h-[74px] shrink-0 bg-[#E9B43A] text-[#1B1B1B] flex items-center justify-center font-display-num text-[34px] -rotate-3 shadow-md">
                       {lastVoteNum}
                     </span>
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="text-[14px] text-[#C9D8CC]">Último voto</span>
+                      <span className="text-[14px] text-[#F6ECDC]/70">Último voto</span>
                       <span className="text-[24px] font-bold leading-tight truncate text-[#F6ECDC]">
                         {resolveLabel(lastVoteNum).name}
                       </span>
@@ -831,7 +831,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                     </div>
                   </>
                 ) : (
-                  <span className="text-[18px] text-[#C9D8CC]">
+                  <span className="text-[18px] text-[#F6ECDC]/75">
                     {total === 0
                       ? hasSnapshot
                         ? 'Todavía no hay votos en esta categoría.'
@@ -847,12 +847,12 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                 controlsVisible ? 'opacity-100' : 'lg:opacity-0 lg:pointer-events-none'
               }`}
             >
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   disabled={total === 0}
                   onClick={togglePlay}
-                  className="h-14 flex-1 min-w-[140px] border-0 rounded-none bg-[#C62828] text-white font-bold text-[18px] cursor-pointer disabled:opacity-50"
+                  className="h-11 flex-1 min-w-[130px] border-0 rounded-none bg-[#C62828] text-white font-semibold text-[15px] cursor-pointer hover:brightness-110 transition-colors disabled:opacity-50"
                 >
                   {playing ? 'Pausa' : done ? 'Terminado' : n > 0 ? 'Seguir' : 'Empezar'}
                 </button>
@@ -860,7 +860,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                   type="button"
                   disabled={total === 0}
                   onClick={skipToEnd}
-                  className="h-14 px-4 rounded-none border-2 border-[#F6ECDC] bg-transparent text-[#F6ECDC] font-semibold text-[16px] cursor-pointer disabled:opacity-50"
+                  className="h-11 px-4 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-[14px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors disabled:opacity-50"
                 >
                   Saltar al final
                 </button>
@@ -868,12 +868,12 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                   type="button"
                   disabled={total === 0}
                   onClick={restart}
-                  className="h-14 px-4 rounded-none border-2 border-[#F6ECDC] bg-transparent text-[#F6ECDC] font-semibold text-[16px] cursor-pointer disabled:opacity-50"
+                  className="h-11 px-4 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-[14px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors disabled:opacity-50"
                 >
                   Reiniciar
                 </button>
               </div>
-              <span className="hidden lg:inline text-[12.5px] text-[#C9D8CC]">
+              <span className="hidden lg:inline text-[12.5px] text-[#F6ECDC]/65">
                 Atajos: Espacio (empezar/pausa) · → (final) · R (reiniciar) · 1 y 2 (categoría)
               </span>
             </div>
@@ -884,20 +884,20 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
             {done && winnerId !== null && winnerInfo && (
               <div
                 role="status"
-                className="bg-[#E9B43A] text-[#1B1B1B] rounded-[18px] px-5 py-3 flex items-center justify-between gap-4 shrink-0"
+                className="bg-[#E9B43A] text-[#1B1B1B] rounded-none px-5 py-3 flex items-center justify-between gap-4 shrink-0"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-subtitle text-[16px] uppercase font-bold text-[#0F4A31] shrink-0">
+                  <span className="font-subtitle text-[16px] uppercase font-bold text-[#124432] shrink-0">
                     Ganador:
                   </span>
-                  <span className="font-display text-[24px] lg:text-[32px] leading-none text-[#0F4A31] truncate">
+                  <span className="font-display text-[24px] lg:text-[32px] leading-none text-[#124432] truncate">
                     #{winnerId} · {winnerInfo.name}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowBoardAfterWin(false)}
-                  className="h-10 px-4 rounded-none border-2 border-[#0F4A31] bg-[#FFFDF8] text-[#0F4A31] font-bold text-sm cursor-pointer shrink-0"
+                  className="h-9 px-3.5 rounded-none border-0 bg-[#FFFDF8] text-[#124432] font-semibold text-sm cursor-pointer shrink-0 hover:bg-[#F6ECDC] transition-colors"
                 >
                   Ver ganador
                 </button>
@@ -918,7 +918,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                   <div
                     key={id}
                     aria-hidden={!shown}
-                    className="recuento-row absolute left-0 right-0 flex items-center gap-3.5 px-3.5 sm:px-4 rounded-[14px] box-border"
+                    className="recuento-row absolute left-0 right-0 flex items-center gap-3.5 px-3.5 sm:px-4 rounded-none box-border"
                     style={{
                       height: `${rowHeight}px`,
                       transform: `translateY(${shown ? rankIdx * rowStep : 8 * rowStep}px)`,
@@ -933,7 +933,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                   >
                     <span
                       className={`w-7 sm:w-9 font-display-num text-[24px] sm:text-[28px] shrink-0 ${
-                        rankIdx === 0 ? 'text-[#E9B43A]' : 'text-[#C9D8CC]'
+                        rankIdx === 0 ? 'text-[#E9B43A]' : 'text-[#F6ECDC]/75'
                       }`}
                     >
                       {rankIdx >= 0 ? rankIdx + 1 : ''}
@@ -950,14 +950,14 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                       <span className="text-[22px] sm:text-[32px] lg:text-[40px] leading-none font-bold whitespace-nowrap overflow-hidden text-ellipsis text-[#F6ECDC]">
                         {info.name}
                       </span>
-                      <span className="text-[16px] text-[#C9D8CC] whitespace-nowrap shrink-0 hidden xl:inline">
+                      <span className="text-[16px] text-[#F6ECDC]/70 whitespace-nowrap shrink-0 hidden xl:inline">
                         {info.dept}
                       </span>
                     </div>
 
-                    <div className="flex-1 h-4 sm:h-5 bg-[#1D6145] rounded-full min-w-[50px] sm:min-w-[70px] overflow-hidden">
+                    <div className="flex-1 h-3.5 sm:h-4 bg-[#1A5840] rounded-none min-w-[50px] sm:min-w-[70px] overflow-hidden">
                       <div
-                        className="recuento-bar h-4 sm:h-5 rounded-full"
+                        className="recuento-bar h-3.5 sm:h-4 rounded-none"
                         style={{
                           width: `${pct}%`,
                           backgroundColor: rankIdx === 0 ? '#E9B43A' : '#F6ECDC',

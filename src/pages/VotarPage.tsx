@@ -350,15 +350,15 @@ export function VotarPage({
     storedSummary.epoch === (settings.voteEpoch || 1);
 
   return (
-    <div className="min-h-screen bg-[#F6ECDC] text-[#1B1B1B] flex flex-col">
-      <KnitBanner />
+    <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex flex-col">
+      <KnitBanner dark />
 
       <main className="flex-1 w-full max-w-[460px] mx-auto px-5 pt-6 pb-10 flex flex-col gap-5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="min-h-[44px] px-3 -ml-3 rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer hover:bg-[#0F4A31]/5"
+            className="min-h-[40px] px-2 -ml-2 rounded-none text-sm font-medium text-[#F6ECDC]/80 bg-transparent border-0 cursor-pointer hover:text-[#F6ECDC]"
           >
             ← Portada
           </button>
@@ -366,34 +366,34 @@ export function VotarPage({
 
         <div className="flex flex-col gap-1.5">
           <span
-            className={`self-start inline-flex items-center gap-1.5 rounded-none px-3 py-1 text-[13px] font-bold ${
+            className={`self-start inline-flex items-center gap-1.5 rounded-none border px-2.5 py-1 text-[12.5px] font-semibold ${
               settings.votingOpen
-                ? 'bg-[#DDEBDF] text-[#0F4A31]'
-                : 'bg-[#F0E2CE] text-[#5B6159]'
+                ? 'bg-[#0D3526] border-[#F6ECDC]/25 text-[#F6ECDC]'
+                : 'bg-[#0D3526] border-[#F6ECDC]/15 text-[#F6ECDC]/65'
             }`}
           >
-            <svg width="8" height="8" aria-hidden="true">
+            <svg width="7" height="7" aria-hidden="true">
               <circle
-                cx="4"
-                cy="4"
-                r="4"
-                fill={settings.votingOpen ? '#1F7A4D' : '#8A8476'}
+                cx="3.5"
+                cy="3.5"
+                r="3.5"
+                fill={settings.votingOpen ? '#E9B43A' : '#8A9D93'}
               />
             </svg>
             {settings.votingOpen ? 'Votación abierta' : 'Votación cerrada'}
           </span>
 
-          <h1 className="font-display text-[34px] leading-[1.03] text-[#0F4A31] m-0">
+          <h1 className="font-display text-[34px] leading-[1.03] text-[#F6ECDC] m-0">
             VOTACIÓN
           </h1>
-          <p className="text-[14px] leading-[1.45] text-[#5B6159] m-0">
+          <p className="text-[14px] leading-[1.45] text-[#F6ECDC]/75 m-0">
             Elige un número en cada categoría.
           </p>
         </div>
 
         {alreadyVoted ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 flex flex-col gap-3.5">
-            <h2 className="font-display text-[28px] text-[#0F4A31] m-0">
+          <div className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-6 flex flex-col gap-3.5">
+            <h2 className="font-display text-[28px] text-[#124432] m-0">
               ¡VOTOS ENVIADOS!
             </h2>
             {storedSummary?.items.map((s) => (
@@ -407,28 +407,28 @@ export function VotarPage({
             ))}
             <div className="flex items-center gap-2.5 bg-[#F6ECDC] rounded-none px-3.5 py-3 text-[14px] text-[#3F453E]">
               <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
-                <rect x="7" y="2" width="10" height="20" rx="2" stroke="#0F4A31" strokeWidth="2" fill="none" />
-                <path d="M11 18h2" stroke="#0F4A31" strokeWidth="2" strokeLinecap="round" />
+                <rect x="7" y="2" width="10" height="20" rx="2" stroke="#124432" strokeWidth="2" fill="none" />
+                <path d="M11 18h2" stroke="#124432" strokeWidth="2" strokeLinecap="round" />
               </svg>
               <span>Este dispositivo ya ha votado.</span>
             </div>
           </div>
         ) : loadingSettings ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 text-[15px] text-[#5B6159]">
+          <div className="bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 text-[15px] text-[#F6ECDC]/80">
             Cargando votación…
           </div>
         ) : !settings.votingOpen ? (
-          <div className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-none p-6 flex flex-col gap-4">
-            <h2 className="font-display text-2xl text-[#0F4A31] m-0">
+          <div className="bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 flex flex-col gap-4">
+            <h2 className="font-display text-2xl text-[#F6ECDC] m-0">
               VOTACIÓN CERRADA
             </h2>
-            <p className="m-0 text-[14px] leading-[1.45] text-[#5B6159]">
+            <p className="m-0 text-[14px] leading-[1.45] text-[#F6ECDC]/75">
               La votación aún no está abierta.
             </p>
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-12 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-base cursor-pointer"
+              className="h-11 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-sm cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
             >
               Volver a portada
             </button>
@@ -444,15 +444,15 @@ export function VotarPage({
               return (
                 <section
                   key={key}
-                  className="bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[18px] p-4 flex flex-col gap-3"
+                  className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3"
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="font-display text-[23px] leading-tight text-[#0F4A31] m-0">
+                    <h2 className="font-display text-[23px] leading-tight text-[#124432] m-0">
                       {title}
                     </h2>
                     <span
-                      className={`text-[13px] font-bold shrink-0 ${
-                        choice.ok ? 'text-[#1F7A4D]' : 'text-[#6B6B6B]'
+                      className={`text-[13px] font-semibold shrink-0 ${
+                        choice.ok ? 'text-[#124432]' : 'text-[#6B6B6B]'
                       }`}
                     >
                       {choice.ok ? 'Elegido' : 'Sin elegir'}
@@ -460,9 +460,9 @@ export function VotarPage({
                   </div>
 
                   {c.selected && (
-                    <div className="flex items-center justify-between gap-3 bg-[#EEF5EF] border-2 border-[#0F4A31] rounded-[12px] px-3 py-2">
+                    <div className="flex items-center justify-between gap-3 bg-[#EEF5EF] border border-[#124432]/30 rounded-none px-3 py-2">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-10 h-10 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[18px] text-[#1B1B1B]">
+                        <span className="w-9 h-9 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[17px] text-[#1B1B1B]">
                           {c.selected.number}
                         </span>
                         <div className="flex flex-col min-w-0">
@@ -482,7 +482,7 @@ export function VotarPage({
                             [key]: { ...prev[key], selected: null },
                           }))
                         }
-                        className="min-h-[44px] px-3 text-[13px] font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer shrink-0"
+                        className="min-h-[34px] px-2.5 text-[13px] font-medium text-[#124432] bg-transparent border border-[#124432]/25 rounded-none cursor-pointer shrink-0 hover:bg-[#124432]/5"
                       >
                         Cambiar
                       </button>
@@ -505,7 +505,7 @@ export function VotarPage({
                       }
                       placeholder="Nombre o número"
                       autoComplete="off"
-                      className="h-[48px] border-[1.5px] border-[#B9B3A3] rounded-[12px] px-[14px] text-[16px] bg-white box-border"
+                      className="h-[46px] border border-[#B9B3A3] rounded-none px-[14px] text-[15px] bg-white box-border"
                     />
                     <span className="text-[12.5px] text-[#5B6159]">
                       Escribe al menos 2 letras del nombre o el número exacto
@@ -534,29 +534,29 @@ export function VotarPage({
                                 },
                               }))
                             }
-                            className={`flex items-center gap-3 min-h-[52px] px-2.5 py-1.5 rounded-none border-2 cursor-pointer text-left ${
+                            className={`flex items-center gap-3 min-h-[46px] px-2.5 py-1.5 rounded-none border cursor-pointer text-left transition-colors ${
                               isSelected
-                                ? 'border-[#0F4A31] bg-[#EEF5EF]'
-                                : 'border-[#E3DCCB] bg-white hover:border-[#0F4A31]/50'
+                                ? 'border-[#124432] bg-[#EEF5EF]'
+                                : 'border-[#E3DCCB] bg-white hover:border-[#124432]/50'
                             }`}
                           >
-                            <span className="w-10 h-10 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[18px] text-[#1B1B1B]">
+                            <span className="w-9 h-9 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[17px] text-[#1B1B1B]">
                               {p.number}
                             </span>
                             <span className="flex flex-col flex-1 min-w-0">
-                              <span className="text-[16px] font-semibold text-[#1B1B1B] truncate">
+                              <span className="text-[15px] font-semibold text-[#1B1B1B] truncate">
                                 {p.name}
                               </span>
-                              <span className="text-[13px] text-[#5B6159]">
+                              <span className="text-[12.5px] text-[#5B6159]">
                                 {p.department}
                               </span>
                             </span>
                             {isSelected && (
-                              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
                                 <path
                                   d="M5 12.5l4.5 4.5L19 7.5"
-                                  stroke="#0F4A31"
-                                  strokeWidth="3"
+                                  stroke="#124432"
+                                  strokeWidth="2.5"
                                   fill="none"
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
@@ -606,15 +606,15 @@ export function VotarPage({
                         }));
                       }}
                       placeholder="213"
-                      className="h-[48px] w-[110px] border-[1.5px] border-[#B9B3A3] rounded-[12px] px-[14px] text-[18px] font-bold bg-white box-border font-display-num"
+                      className="h-[44px] w-[104px] border border-[#B9B3A3] rounded-none px-[12px] text-[17px] font-bold bg-white box-border font-display-num"
                     />
                   </div>
 
                   {c.numMsg && (
                     <span
                       role="status"
-                      className={`text-[14px] font-semibold ${
-                        c.numErr ? 'text-[#C62828]' : 'text-[#1F5A3D]'
+                      className={`text-[13.5px] font-semibold ${
+                        c.numErr ? 'text-[#C62828]' : 'text-[#124432]'
                       }`}
                     >
                       {c.numMsg}
@@ -627,7 +627,7 @@ export function VotarPage({
             {submitError && (
               <div
                 role="alert"
-                className="bg-[#FFFDF8] border-2 border-[#C62828] rounded-[12px] px-4 py-3 text-[14px] font-semibold text-[#C62828]"
+                className="bg-[#FFFDF8] border border-[#C62828] rounded-none px-4 py-3 text-[14px] font-semibold text-[#C62828]"
               >
                 {submitError}
               </div>
@@ -637,16 +637,16 @@ export function VotarPage({
               type="button"
               disabled={!ready}
               onClick={handleSend}
-              className={`h-[58px] border-0 rounded-none text-white font-bold text-[17px] transition-colors ${
+              className={`h-[48px] border-0 rounded-none font-semibold text-[15px] tracking-wide transition-colors ${
                 ready
-                  ? 'bg-[#C62828] cursor-pointer hover:brightness-95'
-                  : 'bg-[#9AA39A] cursor-not-allowed'
+                  ? 'bg-[#C62828] text-white cursor-pointer hover:brightness-110'
+                  : 'bg-[#FFFDF8]/15 text-[#F6ECDC]/45 cursor-not-allowed'
               }`}
             >
               {submitting ? 'Enviando votos…' : 'Enviar votos'}
             </button>
 
-            <p className="m-0 text-[13px] text-[#5B6159] text-center">
+            <p className="m-0 text-[13px] text-[#F6ECDC]/65 text-center">
               Máximo 1 voto por dispositivo.
             </p>
           </div>

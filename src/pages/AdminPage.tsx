@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminGate } from '../components/AdminGate';
+import { KnitBanner } from '../components/KnitBanner';
 import { pushAdminRecuentoSnapshot } from '../lib/adminAuth';
 import {
   adminDeleteAllVotes,
@@ -450,37 +451,38 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
         : `Editar inscripción #${form.editing}`;
 
   return (
-    <div className="min-h-screen bg-[#F6ECDC] text-[#1B1B1B]">
-      <div className="max-w-[1200px] mx-auto px-6 pt-8 pb-12 flex flex-col gap-6">
+    <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex flex-col">
+      <KnitBanner dark />
+      <div className="w-full max-w-[1200px] mx-auto px-6 pt-7 pb-12 flex flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#C62828]">
+            <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#E9B43A]">
               Mejor ugly sweater y mejor complemento
             </span>
-            <h1 className="font-display text-[40px] leading-none text-[#0F4A31] m-0">
+            <h1 className="font-display text-[38px] leading-none text-[#F6ECDC] m-0">
               PANEL ADMIN
             </h1>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="h-[46px] px-4 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+              className="h-10 px-4 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-[14px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
             >
               Portada
             </button>
             <button
               type="button"
               onClick={() => navigate('/recuento')}
-              className="h-[46px] px-[18px] rounded-none border-0 bg-[#0F4A31] text-white font-bold text-[15px] cursor-pointer"
+              className="h-10 px-4 rounded-none border-0 bg-[#FFFDF8] text-[#124432] font-semibold text-[14px] cursor-pointer hover:bg-[#F6ECDC] transition-colors"
             >
               Recuento
             </button>
             <button
               type="button"
               onClick={onLogout}
-              className="h-[46px] px-4 rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[15px] cursor-pointer"
+              className="h-10 px-4 rounded-none border border-[#F6ECDC]/35 bg-transparent text-[#F6ECDC] font-medium text-[14px] cursor-pointer hover:bg-[#F6ECDC]/10 transition-colors"
             >
               Cerrar sesión
             </button>
@@ -493,16 +495,16 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             return (
               <div
                 key={p.key}
-                className={`bg-[#FFFDF8] border-2 rounded-[18px] p-5 flex flex-col gap-3 ${
-                  active ? 'border-[#1F7A4D]' : 'border-[#E3DCCB]'
+                className={`bg-[#FFFDF8] text-[#1B1B1B] border rounded-none p-5 flex flex-col gap-3 ${
+                  active ? 'border-[#E9B43A]' : 'border-transparent'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[13px] font-semibold text-[#5B6159]">
+                    <span className="text-[12.5px] font-semibold text-[#5B6159]">
                       {p.step}
                     </span>
-                    <h2 className="m-0 text-[20px] font-bold">{p.title}</h2>
+                    <h2 className="m-0 text-[19px] font-bold">{p.title}</h2>
                   </div>
                   <button
                     type="button"
@@ -511,21 +513,21 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     aria-label={p.title}
                     disabled={savingPhase}
                     onClick={() => togglePhase(p.key)}
-                    className={`w-[60px] h-[34px] rounded-full border-0 p-[3px] flex cursor-pointer shrink-0 transition-colors ${
-                      active ? 'bg-[#1F7A4D] justify-end' : 'bg-[#B9B3A3] justify-start'
+                    className={`w-[48px] h-[28px] rounded-none border-0 p-[3px] flex cursor-pointer shrink-0 transition-colors ${
+                      active ? 'bg-[#124432] justify-end' : 'bg-[#C4BEB0] justify-start'
                     }`}
                   >
-                    <span className="w-[28px] h-[28px] rounded-full bg-white block" />
+                    <span className="w-[22px] h-[22px] rounded-none bg-white block" />
                   </button>
                 </div>
                 <span
-                  className={`text-[15px] font-bold ${
-                    active ? 'text-[#1F7A4D]' : 'text-[#5B6159]'
+                  className={`text-[14px] font-semibold ${
+                    active ? 'text-[#124432]' : 'text-[#5B6159]'
                   }`}
                 >
                   {active ? p.onTxt : p.offTxt}
                 </span>
-                <p className="m-0 text-[14px] leading-[1.45] text-[#5B6159]">
+                <p className="m-0 text-[13.5px] leading-[1.45] text-[#5B6159]">
                   {p.desc}
                 </p>
               </div>
@@ -537,13 +539,13 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
           {stats.map((s) => (
             <div
               key={s.label}
-              className="bg-[#0F4A31] text-[#F6ECDC] rounded-[18px] px-5 py-[18px] flex flex-col gap-1"
+              className="bg-[#0D3526] text-[#F6ECDC] border border-[#F6ECDC]/15 rounded-none px-5 py-[18px] flex flex-col gap-1"
             >
-              <span className="text-[14px] text-[#C9D8CC]">{s.label}</span>
-              <span className="font-display-num text-[44px] leading-[1.05]">
+              <span className="text-[13.5px] text-[#F6ECDC]/75">{s.label}</span>
+              <span className="font-display-num text-[42px] leading-[1.05]">
                 {s.value}
               </span>
-              <span className="text-[13px] text-[#C9D8CC]">{s.sub}</span>
+              <span className="text-[12.5px] text-[#F6ECDC]/65">{s.sub}</span>
             </div>
           ))}
         </div>
@@ -551,20 +553,20 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
         {toast && (
           <div
             role="status"
-            className="flex items-center justify-between gap-3 bg-[#DDEBDF] border border-[#1F7A4D] rounded-[14px] px-4 py-3 text-[15px] font-semibold text-[#0F4A31]"
+            className="flex items-center justify-between gap-3 bg-[#FFFDF8] border border-[#E9B43A] rounded-none px-4 py-3 text-[14px] font-semibold text-[#124432]"
           >
             <span>{toast}</span>
             <button
               type="button"
               onClick={() => setToast('')}
               aria-label="Cerrar aviso"
-              className="w-9 h-9 border-0 bg-transparent cursor-pointer flex items-center justify-center"
+              className="w-8 h-8 border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-[#124432]/5"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M6 6l12 12M18 6L6 18"
-                  stroke="#0F4A31"
-                  strokeWidth="2.5"
+                  stroke="#124432"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                 />
               </svg>
@@ -573,7 +575,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
         )}
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
-          <section className="w-full lg:flex-[2] min-w-0 bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-3.5">
+          <section className="w-full lg:flex-[2] min-w-0 bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="m-0 text-[20px] font-bold">
                 Inscritos{' '}
@@ -591,7 +593,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                   value={searchQ}
                   onChange={(e) => setSearchQ(e.target.value)}
                   placeholder="Buscar nombre o número"
-                  className="h-[42px] w-[210px] max-w-full border-[1.5px] border-[#B9B3A3] rounded-[10px] px-3 text-[15px] bg-white box-border"
+                  className="h-9 w-[210px] max-w-full border border-[#B9B3A3] rounded-none px-3 text-[14px] bg-white box-border"
                 />
                 <button
                   type="button"
@@ -600,10 +602,10 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setKeepNum(selectedRows[0]?.number ?? null);
                     setPanel('merge');
                   }}
-                  className={`h-[42px] px-3.5 rounded-none border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[14px] ${
+                  className={`h-9 px-3.5 rounded-none border border-[#124432]/35 bg-transparent text-[#124432] font-semibold text-[13.5px] ${
                     selectedNums.length < 2
                       ? 'opacity-45 cursor-not-allowed'
-                      : 'cursor-pointer'
+                      : 'cursor-pointer hover:bg-[#124432]/5'
                   }`}
                 >
                   Unificar ({selectedNums.length})
@@ -620,7 +622,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setFormErr('');
                     setPanel('add');
                   }}
-                  className="h-[42px] px-3.5 rounded-none border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                  className="h-9 px-3.5 rounded-none border-0 bg-[#C62828] text-white font-semibold text-[13.5px] cursor-pointer hover:brightness-110 transition-colors"
                 >
                   + Nueva inscripción
                 </button>
@@ -630,9 +632,9 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             {(panel === 'add' || panel === 'assign' || panel === 'edit') && (
               <form
                 onSubmit={handleSaveForm}
-                className="bg-[#F6ECDC] border-2 border-[#0F4A31] rounded-[14px] p-4 flex flex-col gap-3"
+                className="bg-[#F6ECDC] border border-[#124432]/30 rounded-none p-4 flex flex-col gap-3"
               >
-                <h3 className="m-0 text-[17px] font-bold">{panelTitle}</h3>
+                <h3 className="m-0 text-[16px] font-bold">{panelTitle}</h3>
                 <div className="flex flex-wrap gap-3 items-end">
                   <div className="flex flex-col gap-1.5 w-24">
                     <label htmlFor="f-num" className="text-[13px] font-semibold">
@@ -652,7 +654,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                         }));
                         setFormErr('');
                       }}
-                      className={`h-[44px] border-[1.5px] border-[#B9B3A3] rounded-[10px] px-2.5 text-[16px] font-bold box-border w-full ${
+                      className={`h-10 border border-[#B9B3A3] rounded-none px-2.5 text-[15px] font-bold box-border w-full ${
                         panel === 'assign' ? 'bg-[#F0EADC]' : 'bg-white'
                       }`}
                     />
@@ -670,7 +672,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                         setForm((prev) => ({ ...prev, name: e.target.value }));
                         setFormErr('');
                       }}
-                      className="h-[44px] border-[1.5px] border-[#B9B3A3] rounded-[10px] px-3 text-[16px] bg-white box-border"
+                      className="h-10 border border-[#B9B3A3] rounded-none px-3 text-[15px] bg-white box-border"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5 flex-1 min-w-[170px]">
@@ -687,7 +689,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                         }));
                         setFormErr('');
                       }}
-                      className="h-[44px] border-[1.5px] border-[#B9B3A3] rounded-[10px] px-2.5 text-[16px] bg-white"
+                      className="h-10 border border-[#B9B3A3] rounded-none px-2.5 text-[15px] bg-white"
                     >
                       <option value="">Elige…</option>
                       {DEPARTMENTS.map((d) => (
@@ -703,18 +705,18 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     {formErr}
                   </span>
                 )}
-                <div className="flex gap-2.5">
+                <div className="flex gap-2">
                   <button
                     type="submit"
                     disabled={savingForm}
-                    className="h-[44px] px-[18px] rounded-none border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
+                    className="h-10 px-4 rounded-none border-0 bg-[#124432] text-white font-semibold text-[13.5px] cursor-pointer hover:brightness-110"
                   >
                     {savingForm ? 'Guardando…' : 'Guardar'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPanel(null)}
-                    className="h-[44px] px-4 rounded-none border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
+                    className="h-10 px-4 rounded-none border border-[#124432]/25 bg-white font-medium text-[13.5px] cursor-pointer text-[#1B1B1B] hover:bg-black/5"
                   >
                     Cancelar
                   </button>
@@ -723,8 +725,8 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             )}
 
             {panel === 'merge' && selectedRows.length >= 2 && (
-              <div className="bg-[#F6ECDC] border-2 border-[#0F4A31] rounded-[14px] p-4 flex flex-col gap-3">
-                <h3 className="m-0 text-[17px] font-bold">Unificar inscripciones</h3>
+              <div className="bg-[#F6ECDC] border border-[#124432]/30 rounded-none p-4 flex flex-col gap-3">
+                <h3 className="m-0 text-[16px] font-bold">Unificar inscripciones</h3>
                 <p className="m-0 text-[14px] text-[#5B6159]">
                   Elige el número que se queda. Los demás se borran y sus votos pasan a él.
                 </p>
@@ -735,8 +737,8 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     return (
                       <label
                         key={m.number}
-                        className={`flex items-center gap-3 bg-white border-2 rounded-[10px] px-3 py-2.5 cursor-pointer ${
-                          checked ? 'border-[#0F4A31]' : 'border-[#E3DCCB]'
+                        className={`flex items-center gap-3 bg-white border rounded-none px-3 py-2.5 cursor-pointer ${
+                          checked ? 'border-[#124432]' : 'border-[#E3DCCB]'
                         }`}
                       >
                         <input
@@ -746,7 +748,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                           onChange={() => setKeepNum(m.number)}
                           className="w-[18px] h-[18px]"
                         />
-                        <span className="inline-flex w-[34px] h-[34px] items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
+                        <span className="inline-flex w-[32px] h-[32px] items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
                           {m.number}
                         </span>
                         <span className="font-semibold">{m.name}</span>
@@ -757,19 +759,19 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     );
                   })}
                 </fieldset>
-                <div className="flex gap-2.5">
+                <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={merging}
                     onClick={handleMerge}
-                    className="h-[44px] px-[18px] rounded-none border-0 bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer"
+                    className="h-10 px-4 rounded-none border-0 bg-[#124432] text-white font-semibold text-[13.5px] cursor-pointer hover:brightness-110"
                   >
                     {merging ? 'Unificando…' : 'Unificar'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPanel(null)}
-                    className="h-[44px] px-4 rounded-none border-[1.5px] border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer text-[#1B1B1B]"
+                    className="h-10 px-4 rounded-none border border-[#124432]/25 bg-white font-medium text-[13.5px] cursor-pointer text-[#1B1B1B] hover:bg-black/5"
                   >
                     Cancelar
                   </button>
@@ -778,25 +780,25 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[15px] min-w-[600px]">
+              <table className="w-full border-collapse text-[14.5px] min-w-[600px]">
                 <thead>
-                  <tr className="text-left text-[#5B6159] text-[13px]">
-                    <th className="py-2 pr-1.5 pl-2.5 border-b-2 border-[#E3DCCB] w-7">
+                  <tr className="text-left text-[#5B6159] text-[12.5px]">
+                    <th className="py-2 pr-1.5 pl-2.5 border-b border-[#E3DCCB] w-7">
                       <span className="sr-only">Seleccionar</span>
                     </th>
-                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                    <th className="py-2 px-2.5 border-b border-[#E3DCCB] font-semibold">
                       Nº
                     </th>
-                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                    <th className="py-2 px-2.5 border-b border-[#E3DCCB] font-semibold">
                       Nombre
                     </th>
-                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                    <th className="py-2 px-2.5 border-b border-[#E3DCCB] font-semibold">
                       Departamento
                     </th>
-                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                    <th className="py-2 px-2.5 border-b border-[#E3DCCB] font-semibold">
                       Hora
                     </th>
-                    <th className="py-2 px-2.5 border-b-2 border-[#E3DCCB] font-semibold">
+                    <th className="py-2 px-2.5 border-b border-[#E3DCCB] font-semibold">
                       <span className="sr-only">Acciones</span>
                     </th>
                   </tr>
@@ -834,11 +836,11 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                                 )
                               }
                               aria-label={`Seleccionar ${p.name}`}
-                              className="w-[18px] h-[18px]"
+                              className="w-[17px] h-[17px]"
                             />
                           </td>
                           <td className="py-2 px-2.5 border-b border-[#F0EADC]">
-                            <span className="inline-flex w-9 h-9 items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
+                            <span className="inline-flex w-8 h-8 items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
                               {p.number}
                             </span>
                           </td>
@@ -866,34 +868,34 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                                     setFormErr('');
                                     setPanel('edit');
                                   }}
-                                  className="h-9 px-3 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
+                                  className="h-8 px-2.5 rounded-none border border-[#124432]/25 bg-transparent font-medium text-[12.5px] cursor-pointer text-[#1B1B1B] hover:bg-black/5"
                                 >
                                   Editar
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDelNum(p.number)}
-                                  className="h-9 px-3 ml-1.5 rounded-none border border-[#E3B3BB] bg-white font-semibold text-[13px] cursor-pointer text-[#C62828]"
+                                  className="h-8 px-2.5 ml-1.5 rounded-none border border-[#C62828]/35 bg-transparent font-medium text-[12.5px] cursor-pointer text-[#C62828] hover:bg-[#C62828]/5"
                                 >
                                   Borrar
                                 </button>
                               </>
                             ) : (
                               <>
-                                <span className="text-[13px] font-semibold text-[#C62828] mr-1.5">
+                                <span className="text-[12.5px] font-semibold text-[#C62828] mr-1.5">
                                   ¿Borrar? Sus votos quedan como número libre
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(p)}
-                                  className="h-9 px-3 rounded-none border-0 bg-[#C62828] text-white font-bold text-[13px] cursor-pointer"
+                                  className="h-8 px-2.5 rounded-none border-0 bg-[#C62828] text-white font-semibold text-[12.5px] cursor-pointer"
                                 >
                                   Sí
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDelNum(null)}
-                                  className="h-9 px-3 ml-1.5 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[13px] cursor-pointer text-[#1B1B1B]"
+                                  className="h-8 px-2.5 ml-1.5 rounded-none border border-[#124432]/25 bg-transparent font-medium text-[12.5px] cursor-pointer text-[#1B1B1B]"
                                 >
                                   No
                                 </button>
@@ -914,15 +916,15 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
           </section>
 
           <aside className="w-full lg:flex-1 lg:min-w-[300px] flex flex-col gap-4">
-            <section className="bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-3">
+            <section className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3">
               <h2 className="m-0 text-[18px] font-bold">
                 Números votados sin inscribir
               </h2>
-              <p className="m-0 text-[14px] text-[#5B6159]">
+              <p className="m-0 text-[13.5px] text-[#5B6159]">
                 Gente con post-it que no se apuntó. Ponles nombre para que salgan bien en el recuento.
               </p>
               {freeVotedNumbers.length === 0 ? (
-                <span className="text-[14px] text-[#1F7A4D] font-semibold">
+                <span className="text-[13.5px] text-[#124432] font-semibold">
                   Todos los números votados tienen nombre.
                 </span>
               ) : (
@@ -931,10 +933,10 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     key={f.num}
                     className="flex items-center gap-3 border-t border-[#F0EADC] pt-2.5"
                   >
-                    <span className="inline-flex min-w-[44px] h-10 px-1 items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
+                    <span className="inline-flex min-w-[40px] h-9 px-1 items-center justify-center bg-[#E9B43A] font-display-num font-extrabold">
                       {f.num}
                     </span>
-                    <span className="flex-1 text-[14px] text-[#5B6159]">
+                    <span className="flex-1 text-[13.5px] text-[#5B6159]">
                       {f.votes} {f.votes === 1 ? 'voto' : 'votos'}
                     </span>
                     <button
@@ -949,7 +951,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                         setFormErr('');
                         setPanel('assign');
                       }}
-                      className="h-[38px] px-3 rounded-none border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[13px] cursor-pointer"
+                      className="h-8 px-2.5 rounded-none border border-[#124432]/35 bg-transparent text-[#124432] font-semibold text-[12.5px] cursor-pointer hover:bg-[#124432]/5"
                     >
                       Añadir nombre
                     </button>
@@ -958,19 +960,19 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
               )}
             </section>
 
-            <section className="bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-3">
+            <section className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3">
               <h2 className="m-0 text-[18px] font-bold">
                 Inscritos por departamento
               </h2>
               {deptBars.map((d) => (
                 <div key={d.name} className="flex flex-col gap-1">
-                  <div className="flex justify-between text-[14px]">
+                  <div className="flex justify-between text-[13.5px]">
                     <span>{d.name}</span>
                     <span className="font-bold font-display-num">{d.n}</span>
                   </div>
-                  <div className="h-2.5 bg-[#F0EADC] rounded-full overflow-hidden">
+                  <div className="h-2 bg-[#F0EADC] rounded-none overflow-hidden">
                     <div
-                      className="h-2.5 bg-[#0F4A31] rounded-full transition-all duration-300"
+                      className="h-2 bg-[#124432] rounded-none transition-all duration-300"
                       style={{ width: `${d.pct}%` }}
                     />
                   </div>
@@ -978,8 +980,8 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
               ))}
             </section>
 
-            <section className="bg-[#FFFDF8] border border-[#E3DCCB] rounded-[18px] p-5 flex flex-col gap-2.5">
-              <h2 className="m-0 text-[18px] font-bold text-[#0F4A31]">
+            <section className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-2.5">
+              <h2 className="m-0 text-[18px] font-bold text-[#124432]">
                 Modo prueba
               </h2>
               <p className="m-0 text-[13px] text-[#5B6159]">
@@ -989,13 +991,13 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                 type="button"
                 disabled={seedingTest}
                 onClick={handleSeedTest}
-                className="h-11 rounded-none border-2 border-[#0F4A31] bg-[#0F4A31] text-white font-bold text-[14px] cursor-pointer disabled:opacity-50"
+                className="h-10 rounded-none border-0 bg-[#124432] text-white font-semibold text-[13.5px] cursor-pointer hover:brightness-110 disabled:opacity-50"
               >
                 {seedingTest ? 'Generando datos…' : 'Generar prueba (50 + 100)'}
               </button>
             </section>
 
-            <section className="bg-[#FFFDF8] border border-[#E3B3BB] rounded-[18px] p-5 flex flex-col gap-2.5">
+            <section className="bg-[#FFFDF8] text-[#1B1B1B] border border-[#E3B3BB] rounded-none p-5 flex flex-col gap-2.5">
               <h2 className="m-0 text-[18px] font-bold text-[#C62828]">
                 Zona de peligro
               </h2>
@@ -1007,7 +1009,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setConfirmResetAll(false);
                     setConfirmClearVotes(true);
                   }}
-                  className="h-11 rounded-none border-2 border-[#C62828] bg-white text-[#C62828] font-bold text-[14px] cursor-pointer disabled:opacity-50"
+                  className="h-10 rounded-none border border-[#C62828]/45 bg-transparent text-[#C62828] font-semibold text-[13.5px] cursor-pointer hover:bg-[#C62828]/5 disabled:opacity-45"
                 >
                   Borrar todos los votos ({votes.length})
                 </button>
@@ -1021,14 +1023,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                       type="button"
                       disabled={clearingVotes}
                       onClick={handleClearVotes}
-                      className="flex-1 h-10 rounded-none border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                      className="flex-1 h-9 rounded-none border-0 bg-[#C62828] text-white font-semibold text-[13.5px] cursor-pointer"
                     >
                       {clearingVotes ? 'Borrando…' : 'Sí, borrar todo'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClearVotes(false)}
-                      className="flex-1 h-10 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
+                      className="flex-1 h-9 rounded-none border border-[#124432]/25 bg-white font-medium text-[13.5px] cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -1040,7 +1042,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                 type="button"
                 disabled={resettingDevices}
                 onClick={handleResetDevices}
-                className="h-11 rounded-none border-2 border-[#0F4A31] bg-white text-[#0F4A31] font-bold text-[14px] cursor-pointer disabled:opacity-50"
+                className="h-10 rounded-none border border-[#124432]/35 bg-transparent text-[#124432] font-semibold text-[13.5px] cursor-pointer hover:bg-[#124432]/5 disabled:opacity-45"
               >
                 {resettingDevices
                   ? 'Reseteando dispositivos…'
@@ -1055,7 +1057,7 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                     setConfirmClearVotes(false);
                     setConfirmResetAll(true);
                   }}
-                  className="h-11 mt-1 rounded-none border border-[#E3B3BB] bg-white text-[#C62828] font-semibold text-[13px] cursor-pointer disabled:opacity-50"
+                  className="h-10 mt-0.5 rounded-none border border-[#E3B3BB] bg-transparent text-[#C62828] font-medium text-[13px] cursor-pointer hover:bg-[#C62828]/5 disabled:opacity-45"
                 >
                   Reiniciar concurso
                 </button>
@@ -1069,14 +1071,14 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
                       type="button"
                       disabled={resettingAll}
                       onClick={handleResetAll}
-                      className="flex-1 h-10 rounded-none border-0 bg-[#C62828] text-white font-bold text-[14px] cursor-pointer"
+                      className="flex-1 h-9 rounded-none border-0 bg-[#C62828] text-white font-semibold text-[13.5px] cursor-pointer"
                     >
                       {resettingAll ? 'Reiniciando…' : 'Sí, reiniciar'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmResetAll(false)}
-                      className="flex-1 h-10 rounded-none border border-[#B9B3A3] bg-white font-semibold text-[14px] cursor-pointer"
+                      className="flex-1 h-9 rounded-none border border-[#124432]/25 bg-white font-medium text-[13.5px] cursor-pointer"
                     >
                       Cancelar
                     </button>

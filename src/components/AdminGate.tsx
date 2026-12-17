@@ -168,11 +168,7 @@ export function AdminGate({
 
   if (checkingServer || !fbReady) {
     return (
-      <div
-        className={`min-h-screen flex items-center justify-center p-6 ${
-          dark ? 'bg-[#0F4A31] text-[#F6ECDC]' : 'bg-[#F6ECDC] text-[#1B1B1B]'
-        }`}
-      >
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#124432] text-[#F6ECDC]">
         <p className="text-base font-medium">Comprobando acceso…</p>
       </div>
     );
@@ -180,20 +176,16 @@ export function AdminGate({
 
   if (!serverAuthed) {
     return (
-      <div
-        className={`min-h-screen flex items-center justify-center p-6 box-border ${
-          dark ? 'bg-[#0F4A31]' : 'bg-[#F6ECDC]'
-        }`}
-      >
+      <div className="min-h-screen flex items-center justify-center p-6 box-border bg-[#124432]">
         <form
           onSubmit={handlePasswordSubmit}
-          className="w-full max-w-[390px] bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[20px] p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-lg"
+          className="w-full max-w-[390px] bg-[#FFFDF8] rounded-none p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-lg"
         >
-          <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="5" y="10" width="14" height="10" rx="2" stroke="#0F4A31" strokeWidth="2" fill="none" />
-            <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#0F4A31" strokeWidth="2" fill="none" />
+          <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="10" width="14" height="10" rx="2" stroke="#124432" strokeWidth="2" fill="none" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#124432" strokeWidth="2" fill="none" />
           </svg>
-          <h1 className="font-display text-[28px] text-[#0F4A31] m-0 leading-none">
+          <h1 className="font-display text-[28px] text-[#124432] m-0 leading-none">
             {title}
           </h1>
 
@@ -216,7 +208,7 @@ export function AdminGate({
                 setPwdError('');
               }}
               autoComplete="current-password"
-              className="h-[50px] border-2 border-[#0F4A31] rounded-[12px] px-[14px] text-[17px] bg-white box-border"
+              className="h-[46px] border border-[#124432]/35 rounded-none px-[14px] text-[16px] bg-white box-border"
             />
           </div>
 
@@ -229,7 +221,7 @@ export function AdminGate({
           <button
             type="submit"
             disabled={submittingPwd || pwd.length === 0}
-            className="h-[52px] border-0 rounded-none bg-[#0F4A31] text-white font-bold text-[16px] cursor-pointer disabled:opacity-60"
+            className="h-[46px] border-0 rounded-none bg-[#124432] text-white font-semibold text-[15px] cursor-pointer disabled:opacity-60 hover:brightness-110 transition-colors"
           >
             {submittingPwd
               ? 'Verificando…'
@@ -242,7 +234,7 @@ export function AdminGate({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="min-h-[44px] rounded-none text-sm font-semibold text-[#0F4A31] bg-transparent border-0 cursor-pointer"
+              className="min-h-[40px] rounded-none text-sm font-medium text-[#124432]/75 hover:text-[#124432] bg-transparent border-0 cursor-pointer"
             >
               Volver a portada
             </button>
@@ -254,13 +246,9 @@ export function AdminGate({
 
   if (!fbUser || !fbAuthorized) {
     return (
-      <div
-        className={`min-h-screen flex items-center justify-center p-6 box-border ${
-          dark ? 'bg-[#0F4A31]' : 'bg-[#F6ECDC]'
-        }`}
-      >
-        <div className="w-full max-w-[420px] bg-[#FFFDF8] border-2 border-[#0F4A31] rounded-[20px] p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-lg">
-          <h1 className="font-display text-[26px] text-[#0F4A31] m-0 leading-none">
+      <div className="min-h-screen flex items-center justify-center p-6 box-border bg-[#124432]">
+        <div className="w-full max-w-[420px] bg-[#FFFDF8] rounded-none p-8 flex flex-col gap-4 text-[#1B1B1B] shadow-lg">
+          <h1 className="font-display text-[26px] text-[#124432] m-0 leading-none">
             VERIFICAR BASE DE DATOS
           </h1>
           <p className="m-0 text-[14px] leading-relaxed text-[#5B6159]">
@@ -268,7 +256,7 @@ export function AdminGate({
               ? 'Comprobando permisos de administrador…'
               : fbUser
                 ? `La cuenta ${fbUser.email} no tiene permisos de administrador en Firestore. Inicia sesión con la cuenta autorizada.`
-                : 'Para leer los votos y gestionar el concurso en Firestore, conecta la cuenta Google administradora.'}
+                : 'Conecta la cuenta Google administradora para gestionar el concurso.'}
           </p>
 
           {fbError && (
@@ -280,7 +268,7 @@ export function AdminGate({
           <button
             type="button"
             onClick={handleGoogleAdmin}
-            className="h-[52px] border-0 rounded-none bg-[#C62828] text-white font-bold text-[16px] cursor-pointer"
+            className="h-[46px] border-0 rounded-none bg-[#C62828] text-white font-semibold text-[15px] cursor-pointer hover:brightness-110 transition-colors"
           >
             {fbUser ? 'Cambiar cuenta Google' : 'Conectar cuenta Google'}
           </button>
@@ -289,7 +277,7 @@ export function AdminGate({
             <button
               type="button"
               onClick={() => logOutFirebase()}
-              className="h-[44px] rounded-none border-2 border-[#0F4A31] bg-transparent text-[#0F4A31] font-semibold text-[14px] cursor-pointer"
+              className="h-[42px] rounded-none border border-[#124432]/30 bg-transparent text-[#124432] font-medium text-[14px] cursor-pointer hover:bg-[#124432]/5"
             >
               Desconectar Google
             </button>
@@ -298,7 +286,7 @@ export function AdminGate({
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[44px] rounded-none text-sm font-semibold text-[#5B6159] bg-transparent border-0 cursor-pointer"
+            className="min-h-[40px] rounded-none text-sm font-medium text-[#5B6159] bg-transparent border-0 cursor-pointer hover:text-[#1B1B1B]"
           >
             Cerrar sesión admin
           </button>
