@@ -15,6 +15,7 @@ import {
   subscribeAdminDashboard,
 } from '../lib/contestService';
 import {
+  CATEGORIES,
   DEPARTMENTS,
   type ContestSettings,
   type Department,
@@ -53,6 +54,8 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
   const [participants, setParticipants] = useState<ParticipantRecord[]>([]);
   const [votes, setVotes] = useState<VoteRecord[]>([]);
   const [dashboardLoaded, setDashboardLoaded] = useState(false);
+  const [adminTab, setAdminTab] = useState<'gestion' | 'csv'>('gestion');
+  const [csvDelimiter, setCsvDelimiter] = useState<';' | ','>(';');
   const [searchQ, setSearchQ] = useState('');
   const [selectedNums, setSelectedNums] = useState<number[]>([]);
   const [panel, setPanel] = useState<PanelMode>(null);
@@ -450,6 +453,158 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
         ? `Añadir nombre al número ${form.num}`
         : `Editar inscripción #${form.editing}`;
 
+  const participantByNumber = useMemo(() => {
+    const map = new Map<number, ParticipantRecord>();
+    for (const p of participants) {
+      map.set(p.number, p);
+    }
+    return map;
+  }, [participants]);
+
+  const csvSummaryStats = useMemo(() => {
+    const jerseyVotes = votes.filter((v) => v.category === 'jersey').length;
+    const compVotes = votes.filter((v) => v.category === 'comp').length;
+    const devices = new Set(votes.map((v) => v.deviceId)).size;
+    return {
+      totalVotes: votes.length,
+      jerseyVotes,
+      compVotes,
+      devices,
+    };
+  }, [votes]);
+
+  function escapeCsvCell(value: string | number, sep: string): string {
+    const str = String(value ?? '');
+    if (
+      str.includes('"') ||
+      str.includes(sep) ||
+      str.includes('\n') ||
+      str.includes('\r')
+    ) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function downloadCsvFile(
+    filename: string,
+    rows: Array<Array<string | number>>,
+    sep: string,
+  ) {
+    const csvBody = rows
+      .map((row) => row.map((cell) => escapeCsvCell(cell, sep)).join(sep))
+      .join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvBody], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function handleDownloadSummaryCsv() {
+    if (votes.length === 0) return;
+
+    const rows: Array<Array<string | number>> = [
+      ['Categoría', 'Puesto', 'Número', 'Nombre', 'Departamento', 'Votos'],
+    ];
+
+    const sortedVotes = [...votes].sort(
+      (a, b) => a.createdAtMs - b.createdAtMs || a.id.localeCompare(b.id),
+    );
+
+    for (const cat of CATEGORIES) {
+      const counts = new Map<number, number>();
+      const reachedAt = new Map<number, number>();
+
+      sortedVotes
+        .filter((v) => v.category === cat.key)
+        .forEach((v, idx) => {
+          counts.set(v.targetNumber, (counts.get(v.targetNumber) || 0) + 1);
+          reachedAt.set(v.targetNumber, idx);
+        });
+
+      const ranked = Array.from(counts.entries()).sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        return (reachedAt.get(a[0]) ?? 0) - (reachedAt.get(b[0]) ?? 0);
+      });
+
+      ranked.forEach(([num, count], idx) => {
+        const p = participantByNumber.get(num);
+        rows.push([
+          cat.shortTitle,
+          idx + 1,
+          num,
+          p?.name ?? 'Sin inscribir',
+          p?.department ?? 'Sin departamento',
+          count,
+        ]);
+      });
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsvFile(`ugly-sweater-resultados-${today}.csv`, rows, csvDelimiter);
+    setToast('CSV de resultados por categoría descargado.');
+  }
+
+  function handleDownloadDetailCsv() {
+    if (votes.length === 0) return;
+
+    const categoryLabelByKey = new Map(
+      CATEGORIES.map((c) => [c.key, c.shortTitle]),
+    );
+
+    const rows: Array<Array<string | number>> = [
+      [
+        'Orden',
+        'Categoría',
+        'Número votado',
+        'Nombre',
+        'Departamento',
+        'Fecha',
+        'Hora',
+        'ID dispositivo',
+      ],
+    ];
+
+    const sortedVotes = [...votes].sort(
+      (a, b) =>
+        a.createdAtMs - b.createdAtMs ||
+        a.category.localeCompare(b.category) ||
+        a.id.localeCompare(b.id),
+    );
+
+    sortedVotes.forEach((v, idx) => {
+      const p = participantByNumber.get(v.targetNumber);
+      const dt = new Date(v.createdAtMs || Date.now());
+      const dateStr = dt.toLocaleDateString('es-ES');
+      const timeStr = dt.toLocaleTimeString('es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      rows.push([
+        idx + 1,
+        categoryLabelByKey.get(v.category) ?? v.category,
+        v.targetNumber,
+        p?.name ?? 'Sin inscribir',
+        p?.department ?? 'Sin departamento',
+        dateStr,
+        timeStr,
+        v.deviceId,
+      ]);
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsvFile(`ugly-sweater-votos-detalle-${today}.csv`, rows, csvDelimiter);
+    setToast('CSV con el registro completo de votos descargado.');
+  }
+
   return (
     <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex flex-col">
       <KnitBanner dark />
@@ -489,6 +644,199 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
           </div>
         </header>
 
+        <div
+          role="tablist"
+          aria-label="Secciones de administración"
+          className="bg-[#0D3526] border border-[#F6ECDC]/15 p-1 rounded-none inline-flex self-start gap-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={adminTab === 'gestion'}
+            onClick={() => setAdminTab('gestion')}
+            className={`h-9 px-4 rounded-none border-0 text-[13.5px] font-semibold cursor-pointer transition-colors ${
+              adminTab === 'gestion'
+                ? 'bg-[#FFFDF8] text-[#124432]'
+                : 'bg-transparent text-[#F6ECDC]/80 hover:text-[#F6ECDC]'
+            }`}
+          >
+            Gestión e inscritos
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={adminTab === 'csv'}
+            onClick={() => setAdminTab('csv')}
+            className={`h-9 px-4 rounded-none border-0 text-[13.5px] font-semibold cursor-pointer transition-colors ${
+              adminTab === 'csv'
+                ? 'bg-[#FFFDF8] text-[#124432]'
+                : 'bg-transparent text-[#F6ECDC]/80 hover:text-[#F6ECDC]'
+            }`}
+          >
+            Exportar CSV
+          </button>
+        </div>
+
+        {toast && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 bg-[#FFFDF8] border border-[#E9B43A] rounded-none px-4 py-3 text-[14px] font-semibold text-[#124432]"
+          >
+            <span>{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast('')}
+              aria-label="Cerrar aviso"
+              className="w-8 h-8 border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-[#124432]/5"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6 6l12 12M18 6L6 18"
+                  stroke="#124432"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        {adminTab === 'csv' ? (
+          <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-[#0D3526] text-[#F6ECDC] border border-[#F6ECDC]/15 rounded-none px-5 py-[18px] flex flex-col gap-1">
+                <span className="text-[13.5px] text-[#F6ECDC]/75">
+                  Votos mejor ugly sweater
+                </span>
+                <span className="font-display-num text-[38px] leading-[1.05]">
+                  {csvSummaryStats.jerseyVotes}
+                </span>
+              </div>
+              <div className="bg-[#0D3526] text-[#F6ECDC] border border-[#F6ECDC]/15 rounded-none px-5 py-[18px] flex flex-col gap-1">
+                <span className="text-[13.5px] text-[#F6ECDC]/75">
+                  Votos mejor complemento
+                </span>
+                <span className="font-display-num text-[38px] leading-[1.05]">
+                  {csvSummaryStats.compVotes}
+                </span>
+              </div>
+              <div className="bg-[#0D3526] text-[#F6ECDC] border border-[#F6ECDC]/15 rounded-none px-5 py-[18px] flex flex-col gap-1">
+                <span className="text-[13.5px] text-[#F6ECDC]/75">
+                  Total de votos / dispositivos
+                </span>
+                <span className="font-display-num text-[38px] leading-[1.05]">
+                  {csvSummaryStats.totalVotes}{' '}
+                  <span className="text-[16px] font-sans font-normal text-[#F6ECDC]/65">
+                    ({csvSummaryStats.devices} disp.)
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <section className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-6 flex flex-col gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E3DCCB] pb-4">
+                <div className="flex flex-col gap-1">
+                  <h2 className="m-0 text-[20px] font-bold">
+                    Descargar votaciones en CSV
+                  </h2>
+                  <p className="m-0 text-[14px] text-[#5B6159]">
+                    Incluye las dos categorías ({CATEGORIES[0].shortTitle} y{' '}
+                    {CATEGORIES[1].shortTitle}) con acentos compatibles con Excel.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] font-semibold text-[#5B6159]">
+                    Separador:
+                  </span>
+                  <div className="inline-flex border border-[#124432]/25 rounded-none p-0.5 bg-[#F6ECDC]">
+                    <button
+                      type="button"
+                      onClick={() => setCsvDelimiter(';')}
+                      className={`h-8 px-3 rounded-none border-0 text-[12.5px] font-semibold cursor-pointer transition-colors ${
+                        csvDelimiter === ';'
+                          ? 'bg-[#124432] text-[#FFFDF8]'
+                          : 'bg-transparent text-[#1B1B1B]'
+                      }`}
+                    >
+                      Punto y coma (Excel)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCsvDelimiter(',')}
+                      className={`h-8 px-3 rounded-none border-0 text-[12.5px] font-semibold cursor-pointer transition-colors ${
+                        csvDelimiter === ','
+                          ? 'bg-[#124432] text-[#FFFDF8]'
+                          : 'bg-transparent text-[#1B1B1B]'
+                      }`}
+                    >
+                      Coma (Estándar)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="border border-[#E3DCCB] bg-white rounded-none p-5 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#124432]">
+                      Clasificación por categoría
+                    </span>
+                    <h3 className="m-0 text-[18px] font-bold">
+                      Resumen de resultados
+                    </h3>
+                    <p className="m-0 text-[13.5px] leading-[1.45] text-[#5B6159]">
+                      Ranking completo de ambas categorías ordenado por número de
+                      votos (con el mismo criterio de desempate cronológico que el
+                      recuento). Columnas: Categoría, Puesto, Número, Nombre,
+                      Departamento y Votos.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={csvSummaryStats.totalVotes === 0}
+                    onClick={handleDownloadSummaryCsv}
+                    className="h-11 px-4 rounded-none border-0 bg-[#124432] text-[#FFFDF8] font-semibold text-[14px] cursor-pointer hover:brightness-110 transition-colors disabled:opacity-45 disabled:cursor-not-allowed self-start"
+                  >
+                    Descargar resumen (.csv)
+                  </button>
+                </div>
+
+                <div className="border border-[#E3DCCB] bg-white rounded-none p-5 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#124432]">
+                      Histórico completo
+                    </span>
+                    <h3 className="m-0 text-[18px] font-bold">
+                      Registro voto a voto
+                    </h3>
+                    <p className="m-0 text-[13.5px] leading-[1.45] text-[#5B6159]">
+                      Cada voto individual registrado en ambas categorías por
+                      orden cronológico. Columnas: Orden, Categoría, Número
+                      votado, Nombre, Departamento, Fecha, Hora e ID de
+                      dispositivo.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={csvSummaryStats.totalVotes === 0}
+                    onClick={handleDownloadDetailCsv}
+                    className="h-11 px-4 rounded-none border border-[#124432] bg-transparent text-[#124432] font-semibold text-[14px] cursor-pointer hover:bg-[#124432]/5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed self-start"
+                  >
+                    Descargar detalle de votos (.csv)
+                  </button>
+                </div>
+              </div>
+
+              {csvSummaryStats.totalVotes === 0 && (
+                <p className="m-0 text-[13.5px] text-[#5B6159]">
+                  Todavía no hay votos registrados para exportar.
+                </p>
+              )}
+            </section>
+          </div>
+        ) : (
+          <>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {phases.map((p) => {
             const active = settings[p.key];
@@ -549,30 +897,6 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             </div>
           ))}
         </div>
-
-        {toast && (
-          <div
-            role="status"
-            className="flex items-center justify-between gap-3 bg-[#FFFDF8] border border-[#E9B43A] rounded-none px-4 py-3 text-[14px] font-semibold text-[#124432]"
-          >
-            <span>{toast}</span>
-            <button
-              type="button"
-              onClick={() => setToast('')}
-              aria-label="Cerrar aviso"
-              className="w-8 h-8 border-0 bg-transparent cursor-pointer flex items-center justify-center hover:bg-[#124432]/5"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M6 6l12 12M18 6L6 18"
-                  stroke="#124432"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </div>
-        )}
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
           <section className="w-full lg:flex-[2] min-w-0 bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3.5">
@@ -1088,6 +1412,8 @@ function AdminDashboard({ settings, navigate, onLogout }: AdminDashboardProps) {
             </section>
           </aside>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
