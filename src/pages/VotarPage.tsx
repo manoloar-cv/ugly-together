@@ -349,37 +349,36 @@ export function VotarPage({
     storedSummary !== null &&
     storedSummary.epoch === (settings.voteEpoch || 1);
 
+  const missingLabels: string[] = [];
+  if (!jerseyChoice.ok) missingLabels.push('Mejor ugly sweater');
+  if (!compChoice.ok) missingLabels.push('Mejor complemento');
+  const selectedCount = 2 - missingLabels.length;
+
+  const submitButtonLabel = submitting
+    ? 'Enviando votos…'
+    : ready
+      ? 'Enviar mis 2 votos'
+      : missingLabels.length === 2
+        ? 'Marca 1 voto en cada categoría para enviar (0/2)'
+        : `Falta marcar: ${missingLabels[0]} (1/2)`;
+
   return (
     <div className="min-h-screen bg-[#124432] text-[#F6ECDC] flex flex-col">
       <KnitBanner dark />
 
-      <main className="flex-1 w-full max-w-[460px] mx-auto px-5 pt-6 pb-10 flex flex-col gap-5">
+      <main className="flex-1 w-full max-w-[480px] md:max-w-[840px] mx-auto px-5 pt-6 pb-10 flex flex-col gap-5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="min-h-[40px] px-2 -ml-2 rounded-none text-sm font-medium text-[#F6ECDC]/80 bg-transparent border-0 cursor-pointer hover:text-[#F6ECDC]"
+            className="min-h-[44px] px-2 -ml-2 rounded-none text-sm font-medium text-[#F6ECDC]/80 bg-transparent border-0 cursor-pointer hover:text-[#F6ECDC]"
           >
             ← Portada
           </button>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <span
-            className={`self-start inline-flex items-center gap-1.5 rounded-none border px-2.5 py-1 text-[12.5px] font-semibold ${
-              settings.votingOpen
-                ? 'bg-[#0D3526] border-[#F6ECDC]/25 text-[#F6ECDC]'
-                : 'bg-[#0D3526] border-[#F6ECDC]/15 text-[#F6ECDC]/65'
-            }`}
-          >
-            <svg width="7" height="7" aria-hidden="true">
-              <circle
-                cx="3.5"
-                cy="3.5"
-                r="3.5"
-                fill={settings.votingOpen ? '#E9B43A' : '#8A9D93'}
-              />
-            </svg>
+          <span className="font-subtitle text-[13px] tracking-[0.08em] uppercase text-[#E9B43A]">
             {settings.votingOpen ? 'Votación abierta' : 'Votación cerrada'}
           </span>
 
@@ -387,12 +386,12 @@ export function VotarPage({
             VOTACIÓN
           </h1>
           <p className="text-[14px] leading-[1.45] text-[#F6ECDC]/75 m-0">
-            Elige un número en cada categoría.
+            Elige 1 participante en cada categoría antes de enviar.
           </p>
         </div>
 
         {alreadyVoted ? (
-          <div className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-6 flex flex-col gap-3.5">
+          <div className="w-full max-w-[460px] bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-6 flex flex-col gap-3.5">
             <h2 className="font-display text-[28px] text-[#124432] m-0">
               ¡VOTOS ENVIADOS!
             </h2>
@@ -414,11 +413,11 @@ export function VotarPage({
             </div>
           </div>
         ) : loadingSettings ? (
-          <div className="bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 text-[15px] text-[#F6ECDC]/80">
+          <div className="w-full max-w-[460px] bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 text-[15px] text-[#F6ECDC]/80">
             Cargando votación…
           </div>
         ) : !settings.votingOpen ? (
-          <div className="bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 flex flex-col gap-4">
+          <div className="w-full max-w-[460px] bg-[#0D3526] border border-[#F6ECDC]/20 rounded-none p-6 flex flex-col gap-4">
             <h2 className="font-display text-2xl text-[#F6ECDC] m-0">
               VOTACIÓN CERRADA
             </h2>
@@ -434,221 +433,291 @@ export function VotarPage({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-[18px]">
-            {CATEGORIES.map(({ key, title }) => {
-              const c = cats[key];
-              const choice = getCategoryChoice(key);
-              const searchId = `q-${key}`;
-              const numId = `n-${key}`;
+          <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              {CATEGORIES.map(({ key, title }, catIndex) => {
+                const c = cats[key];
+                const choice = getCategoryChoice(key);
+                const searchId = `q-${key}`;
+                const numId = `n-${key}`;
 
-              return (
-                <section
-                  key={key}
-                  className="bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="font-display text-[23px] leading-tight text-[#124432] m-0">
-                      {title}
-                    </h2>
-                    <span
-                      className={`text-[13px] font-semibold shrink-0 ${
-                        choice.ok ? 'text-[#124432]' : 'text-[#6B6B6B]'
-                      }`}
-                    >
-                      {choice.ok ? 'Elegido' : 'Sin elegir'}
-                    </span>
-                  </div>
-
-                  {c.selected && (
-                    <div className="flex items-center justify-between gap-3 bg-[#EEF5EF] border border-[#124432]/30 rounded-none px-3 py-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-9 h-9 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[17px] text-[#1B1B1B]">
-                          {c.selected.number}
-                        </span>
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-[15px] font-semibold text-[#1B1B1B] truncate">
-                            {c.selected.name}
-                          </span>
-                          <span className="text-[13px] text-[#5B6159]">
-                            {c.selected.department}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCats((prev) => ({
-                            ...prev,
-                            [key]: { ...prev[key], selected: null },
-                          }))
-                        }
-                        className="min-h-[34px] px-2.5 text-[13px] font-medium text-[#124432] bg-transparent border border-[#124432]/25 rounded-none cursor-pointer shrink-0 hover:bg-[#124432]/5"
+                return (
+                  <section
+                    key={key}
+                    className={`bg-[#FFFDF8] text-[#1B1B1B] rounded-none p-5 flex flex-col gap-3.5 border transition-colors ${
+                      choice.ok ? 'border-[#E9B43A]' : 'border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-[#E3DCCB]">
+                      <h2 className="font-display text-[22px] leading-tight text-[#124432] m-0">
+                        {catIndex + 1}. {title}
+                      </h2>
+                      <span
+                        className={`text-[13px] font-semibold shrink-0 ${
+                          choice.ok ? 'text-[#124432]' : 'text-[#8A8476]'
+                        }`}
                       >
-                        Cambiar
-                      </button>
+                        {choice.ok ? '✓ Marcado' : 'Sin marcar'}
+                      </span>
                     </div>
-                  )}
 
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor={searchId} className="text-[14px] font-semibold">
-                      Buscar participante
-                    </label>
-                    <input
-                      id={searchId}
-                      type="text"
-                      value={c.query}
-                      onChange={(e) =>
-                        setCats((prev) => ({
-                          ...prev,
-                          [key]: { ...prev[key], query: e.target.value },
-                        }))
-                      }
-                      placeholder="Nombre o número"
-                      autoComplete="off"
-                      className="h-[46px] border border-[#B9B3A3] rounded-none px-[14px] text-[15px] bg-white box-border"
-                    />
-                    <span className="text-[12.5px] text-[#5B6159]">
-                      Escribe al menos 2 letras del nombre o el número exacto
-                    </span>
-                  </div>
+                    {c.selected ? (
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-3 bg-[#EEF5EF] border border-[#124432]/30 rounded-none px-3.5 py-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-10 h-10 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[18px] text-[#1B1B1B]">
+                              {c.selected.number}
+                            </span>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-[15px] font-semibold text-[#1B1B1B] truncate">
+                                {c.selected.name}
+                              </span>
+                              <span className="text-[13px] text-[#5B6159]">
+                                {c.selected.department}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCats((prev) => ({
+                              ...prev,
+                              [key]: {
+                                ...prev[key],
+                                selected: null,
+                                query: '',
+                                results: [],
+                                hasSearched: false,
+                              },
+                            }))
+                          }
+                          className="h-10 px-3 text-[13.5px] font-medium text-[#124432] bg-transparent border border-[#124432]/30 rounded-none cursor-pointer hover:bg-[#124432]/5 self-start"
+                        >
+                          Cambiar voto
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex flex-col gap-1.5">
+                          <label htmlFor={searchId} className="text-[14px] font-semibold">
+                            Buscar participante
+                          </label>
+                          <div className="relative flex items-center">
+                            <input
+                              id={searchId}
+                              type="text"
+                              value={c.query}
+                              onChange={(e) =>
+                                setCats((prev) => ({
+                                  ...prev,
+                                  [key]: { ...prev[key], query: e.target.value },
+                                }))
+                              }
+                              placeholder="Escribe nombre o nº…"
+                              autoComplete="off"
+                              className="w-full h-[46px] border border-[#B9B3A3] focus:border-[#124432] focus:outline-none rounded-none pl-[14px] pr-10 text-[15px] bg-white box-border"
+                            />
+                            {c.query && (
+                              <button
+                                type="button"
+                                aria-label="Limpiar búsqueda"
+                                onClick={() =>
+                                  setCats((prev) => ({
+                                    ...prev,
+                                    [key]: {
+                                      ...prev[key],
+                                      query: '',
+                                      results: [],
+                                      hasSearched: false,
+                                      searching: false,
+                                    },
+                                  }))
+                                }
+                                className="absolute right-1 w-9 h-9 flex items-center justify-center bg-transparent border-0 text-[#5B6159] hover:text-[#1B1B1B] cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
+                          {!c.hasSearched && !c.searching && (
+                            <span className="text-[12.5px] text-[#5B6159]">
+                              Escribe al menos 2 letras del nombre o su número exacto.
+                            </span>
+                          )}
+                        </div>
 
-                  {c.results.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                      {c.results.map((p) => {
-                        const isSelected = c.selected?.number === p.number;
-                        return (
-                          <button
-                            key={p.number}
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={() =>
+                        {c.searching && (
+                          <div className="border border-[#E3DCCB] bg-white px-3 py-2.5 text-[13.5px] text-[#5B6159]">
+                            Buscando…
+                          </div>
+                        )}
+
+                        {!c.searching && c.results.length > 0 && (
+                          <div className="border border-[#124432]/30 bg-white">
+                            <div className="px-3 py-1.5 bg-[#F6ECDC]/70 border-b border-[#E3DCCB] text-[12px] font-medium text-[#5B6159]">
+                              Pulsa una persona para marcar tu voto:
+                            </div>
+                            <div className="divide-y divide-[#E3DCCB]">
+                              {c.results.map((p) => (
+                                <button
+                                  key={p.number}
+                                  type="button"
+                                  onClick={() =>
+                                    setCats((prev) => ({
+                                      ...prev,
+                                      [key]: {
+                                        ...prev[key],
+                                        selected: p,
+                                        query: '',
+                                        results: [],
+                                        hasSearched: false,
+                                        numText: '',
+                                        numMsg: '',
+                                        numErr: false,
+                                        numValidTarget: null,
+                                      },
+                                    }))
+                                  }
+                                  className="w-full flex items-center gap-3 min-h-[52px] px-3 py-2 border-0 bg-white hover:bg-[#EEF5EF] active:bg-[#E2EFE5] cursor-pointer text-left transition-colors"
+                                >
+                                  <span className="w-9 h-9 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[17px] text-[#1B1B1B]">
+                                    {p.number}
+                                  </span>
+                                  <span className="flex flex-col flex-1 min-w-0">
+                                    <span className="text-[15px] font-semibold text-[#1B1B1B] truncate">
+                                      {p.name}
+                                    </span>
+                                    <span className="text-[12.5px] text-[#5B6159]">
+                                      {p.department}
+                                    </span>
+                                  </span>
+                                  <span className="px-2.5 py-1 border border-[#124432]/30 text-[12.5px] font-semibold text-[#124432] shrink-0">
+                                    Elegir
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {!c.searching && c.hasSearched && c.results.length === 0 && (
+                          <div className="border border-[#E3DCCB] bg-white px-3 py-2.5 text-[13.5px] text-[#5B6159]">
+                            Nadie con ese nombre. Puedes poner abajo el número de su post-it.
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2.5 text-[#5B6159] text-[12.5px] pt-1">
+                          <span className="flex-1 h-px bg-[#E3DCCB]" />
+                          <span>o escribe el nº de su post-it</span>
+                          <span className="flex-1 h-px bg-[#E3DCCB]" />
+                        </div>
+
+                        <div className="flex gap-3 items-center">
+                          <label
+                            htmlFor={numId}
+                            className="text-[13.5px] font-semibold whitespace-nowrap"
+                          >
+                            Nº (0–300)
+                          </label>
+                          <input
+                            id={numId}
+                            type="text"
+                            inputMode="numeric"
+                            value={c.numText}
+                            maxLength={3}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/\D/g, '');
                               setCats((prev) => ({
                                 ...prev,
                                 [key]: {
                                   ...prev[key],
-                                  selected: isSelected ? null : p,
-                                  numText: '',
-                                  numMsg: '',
-                                  numErr: false,
-                                  numValidTarget: null,
+                                  numText: clean,
+                                  selected: null,
                                 },
-                              }))
-                            }
-                            className={`flex items-center gap-3 min-h-[46px] px-2.5 py-1.5 rounded-none border cursor-pointer text-left transition-colors ${
-                              isSelected
-                                ? 'border-[#124432] bg-[#EEF5EF]'
-                                : 'border-[#E3DCCB] bg-white hover:border-[#124432]/50'
+                              }));
+                            }}
+                            placeholder="Ej. 213"
+                            className="h-[44px] w-[108px] border border-[#B9B3A3] focus:border-[#124432] focus:outline-none rounded-none px-[12px] text-[17px] font-bold bg-white box-border font-display-num"
+                          />
+                          {c.numText && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCats((prev) => ({
+                                  ...prev,
+                                  [key]: {
+                                    ...prev[key],
+                                    numText: '',
+                                    numMsg: '',
+                                    numErr: false,
+                                    numValidTarget: null,
+                                  },
+                                }))
+                              }
+                              className="h-9 px-2.5 rounded-none border border-[#B9B3A3] bg-transparent text-[12.5px] font-medium text-[#5B6159] hover:text-[#1B1B1B] cursor-pointer"
+                            >
+                              Borrar
+                            </button>
+                          )}
+                        </div>
+
+                        {c.numMsg && (
+                          <div
+                            role="status"
+                            className={`px-3 py-2 text-[13px] font-semibold border ${
+                              c.numErr
+                                ? 'bg-[#FDF2F2] border-[#C62828]/40 text-[#C62828]'
+                                : 'bg-[#EEF5EF] border-[#124432]/30 text-[#124432]'
                             }`}
                           >
-                            <span className="w-9 h-9 shrink-0 bg-[#E9B43A] flex items-center justify-center font-display-num text-[17px] text-[#1B1B1B]">
-                              {p.number}
-                            </span>
-                            <span className="flex flex-col flex-1 min-w-0">
-                              <span className="text-[15px] font-semibold text-[#1B1B1B] truncate">
-                                {p.name}
-                              </span>
-                              <span className="text-[12.5px] text-[#5B6159]">
-                                {p.department}
-                              </span>
-                            </span>
-                            {isSelected && (
-                              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                                <path
-                                  d="M5 12.5l4.5 4.5L19 7.5"
-                                  stroke="#124432"
-                                  strokeWidth="2.5"
-                                  fill="none"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                            {c.numErr ? c.numMsg : `✓ Voto marcado · ${c.numMsg}`}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
 
-                  {!c.searching && c.hasSearched && c.results.length === 0 && (
-                    <span className="text-[14px] text-[#5B6159] px-0.5 py-1">
-                      Nadie con ese nombre. Prueba con el número del post-it.
-                    </span>
-                  )}
+            <div className="w-full max-w-[460px] mx-auto flex flex-col gap-2.5">
+              {submitError && (
+                <div
+                  role="alert"
+                  className="bg-[#FFFDF8] border border-[#C62828] rounded-none px-4 py-3 text-[14px] font-semibold text-[#C62828]"
+                >
+                  {submitError}
+                </div>
+              )}
 
-                  <div className="flex items-center gap-2.5 text-[#5B6159] text-[13px]">
-                    <span className="flex-1 h-px bg-[#E3DCCB]" />
-                    <span>o escribe un número (0–300)</span>
-                    <span className="flex-1 h-px bg-[#E3DCCB]" />
-                  </div>
-
-                  <div className="flex gap-2.5 items-center">
-                    <label
-                      htmlFor={numId}
-                      className="text-[14px] font-semibold whitespace-nowrap"
-                    >
-                      Nº post-it
-                    </label>
-                    <input
-                      id={numId}
-                      type="text"
-                      inputMode="numeric"
-                      value={c.numText}
-                      maxLength={3}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/\D/g, '');
-                        setCats((prev) => ({
-                          ...prev,
-                          [key]: {
-                            ...prev[key],
-                            numText: clean,
-                            selected: null,
-                          },
-                        }));
-                      }}
-                      placeholder="213"
-                      className="h-[44px] w-[104px] border border-[#B9B3A3] rounded-none px-[12px] text-[17px] font-bold bg-white box-border font-display-num"
-                    />
-                  </div>
-
-                  {c.numMsg && (
-                    <span
-                      role="status"
-                      className={`text-[13.5px] font-semibold ${
-                        c.numErr ? 'text-[#C62828]' : 'text-[#124432]'
-                      }`}
-                    >
-                      {c.numMsg}
-                    </span>
-                  )}
-                </section>
-              );
-            })}
-
-            {submitError && (
-              <div
-                role="alert"
-                className="bg-[#FFFDF8] border border-[#C62828] rounded-none px-4 py-3 text-[14px] font-semibold text-[#C62828]"
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={handleSend}
+                className={`min-h-[48px] py-2.5 px-4 border rounded-none font-semibold text-[15px] leading-snug tracking-wide transition-colors ${
+                  ready
+                    ? 'bg-[#C62828] border-[#C62828] text-white cursor-pointer hover:brightness-110'
+                    : 'bg-[#0D3526] border-[#F6ECDC]/25 text-[#F6ECDC]/80 cursor-not-allowed'
+                }`}
               >
-                {submitError}
+                {submitButtonLabel}
+              </button>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12.5px] text-[#F6ECDC]/75 text-center">
+                <span>
+                  {jerseyChoice.ok ? '✓ Ugly sweater' : '○ Falta Ugly sweater'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {compChoice.ok ? '✓ Complemento' : '○ Falta Complemento'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#F6ECDC]/60">
+                  {selectedCount}/2 · Máx. 1 voto por dispositivo
+                </span>
               </div>
-            )}
-
-            <button
-              type="button"
-              disabled={!ready}
-              onClick={handleSend}
-              className={`h-[48px] border-0 rounded-none font-semibold text-[15px] tracking-wide transition-colors ${
-                ready
-                  ? 'bg-[#C62828] text-white cursor-pointer hover:brightness-110'
-                  : 'bg-[#FFFDF8]/15 text-[#F6ECDC]/45 cursor-not-allowed'
-              }`}
-            >
-              {submitting ? 'Enviando votos…' : 'Enviar votos'}
-            </button>
-
-            <p className="m-0 text-[13px] text-[#F6ECDC]/65 text-center">
-              Máximo 1 voto por dispositivo.
-            </p>
+            </div>
           </div>
         )}
       </main>
