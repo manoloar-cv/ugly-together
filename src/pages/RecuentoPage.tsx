@@ -1,3 +1,4 @@
+import { onAuthStateChanged } from 'firebase/auth';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { KnitBanner } from '../components/KnitBanner';
 import {
@@ -33,6 +34,60 @@ const CONFETTI_PIECES = Array.from({ length: 36 }, (_, i) => ({
   color: ['#C62828', '#124432', '#FFFDF8', '#E5403A', '#1B1B1B'][i % 5],
   size: `${10 + (i % 4) * 4}px`,
 }));
+
+function MedalIcon({ rank, size = 34 }: { rank: 0 | 1 | 2; size?: number }) {
+  const palette =
+    rank === 0
+      ? {
+          rim: '#B7791F',
+          face: '#F6C945',
+          inner: '#FCE38A',
+          text: '#5C3A00',
+          label: 'Medalla de oro',
+        }
+      : rank === 1
+        ? {
+            rim: '#64748B',
+            face: '#E2E8F0',
+            inner: '#F8FAFC',
+            text: '#1E293B',
+            label: 'Medalla de plata',
+          }
+        : {
+            rim: '#7C3F16',
+            face: '#D4874B',
+            inner: '#EBB07E',
+            text: '#431D06',
+            label: 'Medalla de bronce',
+          };
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      role="img"
+      aria-label={palette.label}
+      className="shrink-0"
+    >
+      <path d="M10 3h5l2 8h-4L10 3z" fill="#C62828" />
+      <path d="M22 3h-5l-2 8h4L22 3z" fill="#9E1C1C" />
+      <circle cx="16" cy="19.5" r="9.5" fill={palette.face} stroke={palette.rim} strokeWidth="2" />
+      <circle cx="16" cy="19.5" r="6.8" fill={palette.inner} />
+      <text
+        x="16"
+        y="23"
+        textAnchor="middle"
+        fontSize="10.5"
+        fontWeight="800"
+        fill={palette.text}
+        fontFamily="system-ui, sans-serif"
+      >
+        {rank + 1}
+      </text>
+    </svg>
+  );
+}
 
 export function RecuentoPage({ settings, loadingSettings, navigate }: RecuentoPageProps) {
   const [checkingServer, setCheckingServer] = useState(true);
@@ -316,7 +371,48 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
   const [showBoardAfterWin, setShowBoardAfterWin] = useState(false);
 
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const playTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const hasLiveFirestoreRef = useRef(false);
+  const hasNonEmptyDataRef = useRef(false);
+  const lastSignatureRef = useRef('');
+
+  const applySnapshot = useCallback(
+    (
+      nextJersey: number[],
+      nextComp: number[],
+      nextParticipants: Record<string, { name: string; department: string }>,
+      fromLiveFirestore: boolean,
+    ) => {
+      if (!fromLiveFirestore && hasLiveFirestoreRef.current) {
+        return;
+      }
+      const nextHasVotes = nextJersey.length > 0 || nextComp.length > 0;
+      if (!fromLiveFirestore && hasNonEmptyDataRef.current && !nextHasVotes) {
+        return;
+      }
+
+      const signature = JSON.stringify({
+        jersey: nextJersey,
+        comp: nextComp,
+        participants: nextParticipants,
+      });
+      if (signature === lastSignatureRef.current) {
+        setHasSnapshot(true);
+        return;
+      }
+
+      lastSignatureRef.current = signature;
+      if (nextHasVotes) {
+        hasNonEmptyDataRef.current = true;
+      } else if (fromLiveFirestore) {
+        hasNonEmptyDataRef.current = false;
+      }
+      setJerseySeq(nextJersey);
+      setCompSeq(nextComp);
+      setParticipantsMap(nextParticipants);
+      setHasSnapshot(true);
+    },
+    [],
+  );
 
   // Load recuento data from public Firestore summary (when unlocked) or admin server snapshot (plus live Firestore if signed in)
   useEffect(() => {
@@ -326,34 +422,44 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
       const fsSummary = await fetchPublicResultsSummary();
       if (!active) return;
       if (fsSummary) {
-        setJerseySeq(fsSummary.jerseySeq);
-        setCompSeq(fsSummary.compSeq);
-        setParticipantsMap(fsSummary.participants);
-        setHasSnapshot(true);
-        return;
+        applySnapshot(
+          fsSummary.jerseySeq,
+          fsSummary.compSeq,
+          fsSummary.participants,
+          false,
+        );
+        if (fsSummary.jerseySeq.length > 0 || fsSummary.compSeq.length > 0) {
+          return;
+        }
       }
       const apiSummary = await fetchPublicRecuentoData();
       if (!active) return;
       if (apiSummary) {
-        setJerseySeq(apiSummary.jerseySeq);
-        setCompSeq(apiSummary.compSeq);
-        setParticipantsMap(apiSummary.participants);
-        setHasSnapshot(true);
+        applySnapshot(
+          apiSummary.jerseySeq,
+          apiSummary.compSeq,
+          apiSummary.participants,
+          false,
+        );
       }
     }
 
     async function loadAdminSnapshot() {
+      if (hasLiveFirestoreRef.current) return;
       const snap = await fetchAdminRecuentoData();
-      if (!active) return;
+      if (!active || hasLiveFirestoreRef.current) return;
       if (snap && (snap.updatedAt || snap.jerseySeq.length > 0 || snap.compSeq.length > 0)) {
-        setJerseySeq(snap.jerseySeq);
-        setCompSeq(snap.compSeq);
-        setParticipantsMap(snap.participants);
-        setHasSnapshot(true);
+        applySnapshot(
+          snap.jerseySeq,
+          snap.compSeq,
+          snap.participants,
+          false,
+        );
       }
     }
 
     if (isPublicMode) {
+      hasLiveFirestoreRef.current = false;
       loadPublic();
       const poll = setInterval(loadPublic, 10000);
       return () => {
@@ -365,17 +471,20 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
     loadAdminSnapshot();
     const poll = setInterval(loadAdminSnapshot, 3000);
 
-    // If this browser also has Google Admin auth, keep snapshot synced live directly
     let unsubFirestore: (() => void) | null = null;
-    if (auth.currentUser) {
+    const attachFirestore = () => {
+      if (unsubFirestore) return;
       unsubFirestore = subscribeAdminDashboard(
         (p, v) => {
           if (!active) return;
+          hasLiveFirestoreRef.current = true;
           const summary = buildResultsSummaryData(p, v);
-          setJerseySeq(summary.jerseySeq);
-          setCompSeq(summary.compSeq);
-          setParticipantsMap(summary.participants);
-          setHasSnapshot(true);
+          applySnapshot(
+            summary.jerseySeq,
+            summary.compSeq,
+            summary.participants,
+            true,
+          );
           pushAdminRecuentoSnapshot({
             jerseySeq: summary.jerseySeq,
             compSeq: summary.compSeq,
@@ -385,17 +494,36 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
           }).catch(() => {});
         },
         () => {
-          // Non-Google-authenticated projector relies on /api/recuento/data
+          hasLiveFirestoreRef.current = false;
         },
       );
+    };
+
+    if (auth.currentUser) {
+      attachFirestore();
     }
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
+      if (user) {
+        attachFirestore();
+      } else {
+        hasLiveFirestoreRef.current = false;
+        if (unsubFirestore) {
+          unsubFirestore();
+          unsubFirestore = null;
+        }
+      }
+    });
 
     return () => {
       active = false;
+      hasLiveFirestoreRef.current = false;
       clearInterval(poll);
+      unsubAuth();
       if (unsubFirestore) unsubFirestore();
     };
-  }, [isPublicMode, settings.resultsPublic, settings.resultsRevealed]);
+  }, [applySnapshot, isPublicMode, settings.resultsPublic, settings.resultsRevealed]);
 
   const sequences = useMemo(
     () => ({
@@ -411,33 +539,38 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
   const done = total > 0 && n >= total;
   const isRevealed = settings.resultsRevealed || settings.resultsPublic;
 
-  const stop = useCallback(() => {
-    if (playTimerRef.current) {
-      clearInterval(playTimerRef.current);
-      playTimerRef.current = null;
+  useEffect(() => {
+    if (!playing || !isRevealed) return;
+    if (total === 0) {
+      setPlaying(false);
+      return;
     }
+    const timer = setInterval(() => {
+      setIdxMap((prev) => {
+        const current = prev[cat];
+        if (current >= total) return prev;
+        return { ...prev, [cat]: current + 1 };
+      });
+    }, 220);
+    return () => clearInterval(timer);
+  }, [cat, isRevealed, playing, total]);
+
+  useEffect(() => {
+    if (playing && total > 0 && idxMap[cat] >= total) {
+      setPlaying(false);
+    }
+  }, [cat, idxMap, playing, total]);
+
+  const stop = useCallback(() => {
     setPlaying(false);
   }, []);
 
   const start = useCallback(() => {
     if (!isRevealed) return;
     if (n >= total || total === 0) return;
-    if (playTimerRef.current) clearInterval(playTimerRef.current);
     setShowBoardAfterWin(false);
     setPlaying(true);
-    playTimerRef.current = setInterval(() => {
-      setIdxMap((prev) => {
-        const current = prev[cat];
-        const nextVal = Math.min(current + 1, total);
-        if (nextVal >= total && playTimerRef.current) {
-          clearInterval(playTimerRef.current);
-          playTimerRef.current = null;
-          setPlaying(false);
-        }
-        return { ...prev, [cat]: nextVal };
-      });
-    }, 220);
-  }, [cat, isRevealed, n, total]);
+  }, [isRevealed, n, total]);
 
   const togglePlay = useCallback(() => {
     if (playing) stop();
@@ -445,30 +578,21 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
   }, [playing, start, stop]);
 
   const skipToEnd = useCallback(() => {
-    stop();
+    setPlaying(false);
     setShowBoardAfterWin(false);
     setIdxMap((prev) => ({ ...prev, [cat]: total }));
-  }, [cat, stop, total]);
+  }, [cat, total]);
 
   const restart = useCallback(() => {
-    stop();
+    setPlaying(false);
     setShowBoardAfterWin(false);
     setIdxMap((prev) => ({ ...prev, [cat]: 0 }));
-  }, [cat, stop]);
+  }, [cat]);
 
-  const switchCategory = useCallback(
-    (nextCat: CategoryKey) => {
-      stop();
-      setShowBoardAfterWin(false);
-      setCat(nextCat);
-    },
-    [stop],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (playTimerRef.current) clearInterval(playTimerRef.current);
-    };
+  const switchCategory = useCallback((nextCat: CategoryKey) => {
+    setPlaying(false);
+    setShowBoardAfterWin(false);
+    setCat(nextCat);
   }, []);
 
   // Mouse inactivity auto-hide (3s)
@@ -581,7 +705,19 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
 
   const winnerId = ranked[0] ?? null;
   const winnerInfo = winnerId !== null ? resolveLabel(winnerId) : null;
-  const winnerVotes = winnerId !== null ? counts.get(winnerId) || 0 : 0;
+
+  const podium = ranked.slice(0, 3).map((id, idx) => ({
+    rank: idx as 0 | 1 | 2,
+    id,
+    info: resolveLabel(id),
+    votes: counts.get(id) || 0,
+  }));
+  const podiumOrder =
+    podium.length === 3
+      ? [podium[1], podium[0], podium[2]]
+      : podium.length === 2
+        ? [podium[1], podium[0]]
+        : podium;
 
   const [viewportH, setViewportH] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerHeight : 1080,
@@ -650,11 +786,11 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
     >
       <KnitBanner dark />
 
-      {/* Big mustard winner finale screen with CSS confetti */}
-      {done && winnerId !== null && winnerInfo && !showBoardAfterWin && (
+      {/* Big mustard podium finale screen with CSS confetti */}
+      {done && podium.length > 0 && !showBoardAfterWin && (
         <div
           role="status"
-          className="fixed inset-0 z-40 bg-[#E9B43A] text-[#1B1B1B] flex flex-col items-center justify-center p-6 sm:p-8 text-center overflow-hidden"
+          className="fixed inset-0 z-40 bg-[#E9B43A] text-[#1B1B1B] flex flex-col items-center justify-center p-5 sm:p-8 text-center overflow-y-auto md:overflow-hidden"
         >
           <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
             {CONFETTI_PIECES.map((c) => (
@@ -673,40 +809,105 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
             ))}
           </div>
 
-          <div className="relative z-10 flex flex-col items-center gap-5 max-w-5xl">
-            <div className="w-20 h-20 rounded-none bg-[#124432] text-[#E9B43A] flex items-center justify-center shadow-lg">
-              <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-
-            <span className="font-subtitle text-[24px] lg:text-[36px] uppercase tracking-wider text-[#124432]">
-              GANA {catMeta.title}
+          <div className="relative z-10 flex flex-col items-center gap-4 lg:gap-6 w-full max-w-6xl my-auto">
+            <span className="font-subtitle text-[20px] sm:text-[26px] lg:text-[32px] uppercase tracking-wider text-[#124432]">
+              PODIO · {catMeta.title}
             </span>
 
-            <div className="flex items-center justify-center gap-6 flex-wrap">
-              <span className="min-w-[104px] h-[104px] lg:min-w-[116px] lg:h-[116px] px-5 bg-[#FFFDF8] text-[#124432] border-2 border-[#124432] shadow-lg flex items-center justify-center font-display-num text-[54px] lg:text-[64px] leading-none -rotate-3">
-                #{winnerId}
-              </span>
-              <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
-                <h2 className="font-display text-[44px] lg:text-[84px] leading-[0.95] text-[#124432] m-0">
-                  {winnerInfo.name}
-                </h2>
-                <span className="font-subtitle text-[22px] lg:text-[34px] text-[#1B1B1B] mt-2">
-                  {winnerInfo.dept} · {winnerVotes} {winnerVotes === 1 ? 'voto' : 'votos'}
-                </span>
-              </div>
+            <div
+              className={`grid gap-4 lg:gap-6 items-end w-full ${
+                podiumOrder.length === 3
+                  ? 'grid-cols-1 md:grid-cols-3'
+                  : podiumOrder.length === 2
+                    ? 'grid-cols-1 md:grid-cols-2 max-w-4xl'
+                    : 'grid-cols-1 max-w-md'
+              }`}
+            >
+              {podiumOrder.map((entry) => {
+                const isFirst = entry.rank === 0;
+                const isSecond = entry.rank === 1;
+                const orderClass =
+                  podiumOrder.length === 3
+                    ? isFirst
+                      ? 'order-1 md:order-2'
+                      : isSecond
+                        ? 'order-2 md:order-1'
+                        : 'order-3 md:order-3'
+                    : podiumOrder.length === 2
+                      ? isFirst
+                        ? 'order-1 md:order-2'
+                        : 'order-2 md:order-1'
+                      : 'order-1';
+
+                const pedestalPad = isFirst
+                  ? 'py-4 md:py-9'
+                  : isSecond
+                    ? 'py-3 md:py-5'
+                    : 'py-2.5 md:py-3';
+
+                return (
+                  <div
+                    key={entry.id}
+                    className={`flex flex-col items-stretch ${orderClass}`}
+                  >
+                    <div
+                      className={`bg-[#FFFDF8] text-[#1B1B1B] p-4 sm:p-5 flex flex-col items-center gap-3 shadow-lg ${
+                        isFirst ? 'border-2 border-[#124432]' : 'border border-[#124432]/30'
+                      }`}
+                    >
+                      <div className="flex items-center justify-center gap-3">
+                        <MedalIcon rank={entry.rank} size={isFirst ? 50 : 40} />
+                        <span
+                          className={`px-3 bg-[#E9B43A] text-[#124432] font-display-num leading-none flex items-center justify-center ${
+                            isFirst
+                              ? 'h-12 text-[28px] lg:text-[34px]'
+                              : 'h-10 text-[22px] lg:text-[26px]'
+                          }`}
+                        >
+                          #{entry.id}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-1 min-w-0 w-full">
+                        <h2
+                          className={`font-display leading-[1.02] text-[#124432] m-0 break-words max-w-full ${
+                            isFirst
+                              ? 'text-[30px] sm:text-[36px] lg:text-[46px]'
+                              : 'text-[24px] sm:text-[28px] lg:text-[32px]'
+                          }`}
+                        >
+                          {entry.info.name}
+                        </h2>
+                        <span className="text-[14px] lg:text-[16px] font-medium text-[#5B6159]">
+                          {entry.info.dept}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`bg-[#124432] flex flex-col items-center justify-center gap-0.5 px-4 ${pedestalPad}`}
+                    >
+                      <span
+                        className={`font-display leading-none ${
+                          isFirst
+                            ? 'text-[28px] lg:text-[38px] text-[#E9B43A]'
+                            : 'text-[22px] lg:text-[28px] text-[#F6ECDC]'
+                        }`}
+                      >
+                        {entry.rank + 1}º
+                      </span>
+                      <span className="text-[14px] lg:text-[17px] font-semibold text-[#F6ECDC]/85 tabular-nums">
+                        {entry.votes} {entry.votes === 1 ? 'voto' : 'votos'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           <div
-            className={`relative z-10 mt-10 flex flex-wrap items-center justify-center gap-2.5 transition-opacity duration-300 ${
+            className={`relative z-10 mt-7 lg:mt-9 flex flex-wrap items-center justify-center gap-2.5 transition-opacity duration-300 ${
               controlsVisible ? 'opacity-100' : 'lg:opacity-0 lg:pointer-events-none'
             }`}
           >
@@ -899,7 +1100,7 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                   onClick={() => setShowBoardAfterWin(false)}
                   className="h-9 px-3.5 rounded-none border-0 bg-[#FFFDF8] text-[#124432] font-semibold text-sm cursor-pointer shrink-0 hover:bg-[#F6ECDC] transition-colors"
                 >
-                  Ver ganador
+                  Ver podio
                 </button>
               </div>
             )}
@@ -931,12 +1132,14 @@ function RecuentoStage({ settings, isPublicMode, navigate }: RecuentoStageProps)
                           : 'rgba(255, 255, 255, 0.06)',
                     }}
                   >
-                    <span
-                      className={`w-7 sm:w-9 font-display-num text-[24px] sm:text-[28px] shrink-0 ${
-                        rankIdx === 0 ? 'text-[#E9B43A]' : 'text-[#F6ECDC]/75'
-                      }`}
-                    >
-                      {rankIdx >= 0 ? rankIdx + 1 : ''}
+                    <span className="w-9 sm:w-11 flex items-center justify-center shrink-0">
+                      {rankIdx === 0 || rankIdx === 1 || rankIdx === 2 ? (
+                        <MedalIcon rank={rankIdx} size={viewportH >= 780 ? 34 : 28} />
+                      ) : (
+                        <span className="font-display-num text-[24px] sm:text-[28px] text-[#F6ECDC]/75">
+                          {rankIdx >= 0 ? rankIdx + 1 : ''}
+                        </span>
+                      )}
                     </span>
 
                     <span

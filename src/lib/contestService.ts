@@ -389,8 +389,11 @@ export function subscribeAdminDashboard(
 ): () => void {
   let latestParticipants: ParticipantRecord[] = [];
   let latestVotes: VoteRecord[] = [];
+  let gotParticipants = false;
+  let gotVotes = false;
 
   const emit = () => {
+    if (!gotParticipants || !gotVotes) return;
     onData([...latestParticipants], [...latestVotes]);
   };
 
@@ -403,6 +406,7 @@ export function subscribeAdminDashboard(
       latestParticipants = snap.docs
         .map((d) => mapParticipant(d.data()))
         .sort((a, b) => a.number - b.number);
+      gotParticipants = true;
       emit();
     },
     (err) => {
@@ -425,6 +429,7 @@ export function subscribeAdminDashboard(
           createdAtMs: timestampToMs(data.createdAt),
         };
       });
+      gotVotes = true;
       emit();
     },
     (err) => {
